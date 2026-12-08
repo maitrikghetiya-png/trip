@@ -16,13 +16,13 @@ export function Button({
   return (
     <button
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
         {
           'bg-indigo-600 text-white hover:bg-indigo-500 shadow-sm': variant === 'primary',
-          'bg-slate-800 text-slate-100 hover:bg-slate-700 border border-slate-700': variant === 'secondary',
-          'border border-slate-700 bg-transparent text-slate-200 hover:bg-slate-800/70': variant === 'outline',
-          'bg-rose-600 text-white hover:bg-rose-500': variant === 'danger',
-          'bg-transparent text-slate-300 hover:bg-slate-800/60 hover:text-white': variant === 'ghost',
+          'bg-white text-[#14213D] hover:bg-slate-50 border border-[#E2E8F0]': variant === 'secondary',
+          'border border-[#E2E8F0] bg-white text-[#334155] hover:border-indigo-200 hover:bg-indigo-50/50': variant === 'outline',
+          'bg-rose-600 text-white hover:bg-rose-500 shadow-sm': variant === 'danger',
+          'bg-transparent text-[#475569] hover:bg-slate-100 hover:text-[#14213D]': variant === 'ghost',
         },
         {
           'px-2.5 py-1.5 text-xs': size === 'sm',
@@ -46,7 +46,12 @@ export function Card({
   children: React.ReactNode;
 }) {
   return (
-    <div className={clsx('rounded-xl border border-slate-800 bg-slate-900/75 p-5 shadow-sm', className)}>
+    <div
+      className={clsx(
+        'rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_2px_rgba(20,33,61,0.04),0_16px_40px_-24px_rgba(20,33,61,0.22)]',
+        className
+      )}
+    >
       {children}
     </div>
   );
@@ -64,14 +69,14 @@ export function Badge({
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
         {
-          'border-slate-700 bg-slate-800 text-slate-300': tone === 'slate',
-          'border-indigo-500/40 bg-indigo-500/15 text-indigo-300': tone === 'indigo',
-          'border-emerald-500/40 bg-emerald-500/15 text-emerald-300': tone === 'emerald',
-          'border-amber-500/40 bg-amber-500/15 text-amber-300': tone === 'amber',
-          'border-rose-500/40 bg-rose-500/15 text-rose-300': tone === 'rose',
-          'border-cyan-500/40 bg-cyan-500/15 text-cyan-300': tone === 'cyan',
+          'border-[#E2E8F0] bg-slate-100 text-[#475569]': tone === 'slate',
+          'border-indigo-200 bg-indigo-50 text-indigo-700': tone === 'indigo',
+          'border-green-200 bg-green-50 text-green-700': tone === 'emerald',
+          'border-amber-200 bg-amber-50 text-amber-700': tone === 'amber',
+          'border-rose-200 bg-rose-50 text-rose-700': tone === 'rose',
+          'border-cyan-200 bg-cyan-50 text-cyan-700': tone === 'cyan',
         },
         className
       )}
@@ -88,7 +93,7 @@ export function Input({
   return (
     <input
       className={clsx(
-        'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
+        'w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#14213D] placeholder-[#94A3B8] focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25',
         className
       )}
       {...props}
@@ -104,7 +109,7 @@ export function Select({
   return (
     <select
       className={clsx(
-        'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
+        'w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#14213D] focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25',
         className
       )}
       {...props}
@@ -126,11 +131,11 @@ export function Alert({
   return (
     <div
       role="alert"
-      className={clsx('rounded-lg border p-3.5 text-sm', {
-        'border-cyan-500/30 bg-cyan-500/10 text-cyan-200': tone === 'info',
-        'border-amber-500/30 bg-amber-500/10 text-amber-200': tone === 'warning',
-        'border-rose-500/40 bg-rose-500/10 text-rose-200': tone === 'error',
-        'border-emerald-500/40 bg-emerald-500/10 text-emerald-200': tone === 'success',
+      className={clsx('rounded-2xl border p-3.5 text-sm', {
+        'border-cyan-200 bg-cyan-50 text-cyan-900': tone === 'info',
+        'border-amber-200 bg-amber-50 text-amber-900': tone === 'warning',
+        'border-rose-200 bg-rose-50 text-rose-900': tone === 'error',
+        'border-green-200 bg-green-50 text-green-900': tone === 'success',
       })}
     >
       {title && <div className="font-semibold mb-1">{title}</div>}
@@ -140,7 +145,7 @@ export function Alert({
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={clsx('animate-pulse rounded-lg bg-slate-800/80', className)} />;
+  return <div className={clsx('animate-pulse rounded-lg bg-slate-200/70', className)} />;
 }
 
 export function Modal({
@@ -159,13 +164,13 @@ export function Modal({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[95vw] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#14213D]/40 backdrop-blur-sm" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[95vw] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xl">
           <div className="flex items-start justify-between gap-4 mb-4">
             <div>
-              <Dialog.Title className="text-lg font-semibold text-white">{title}</Dialog.Title>
+              <Dialog.Title className="text-lg font-bold text-[#14213D]">{title}</Dialog.Title>
               {description && (
-                <Dialog.Description className="text-xs text-slate-400 mt-1">
+                <Dialog.Description className="text-xs text-[#64748B] mt-1">
                   {description}
                 </Dialog.Description>
               )}
@@ -173,7 +178,7 @@ export function Modal({
             <Dialog.Close asChild>
               <button
                 aria-label="Close dialog"
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+                className="rounded-lg p-1 text-[#94A3B8] hover:bg-slate-100 hover:text-[#14213D] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

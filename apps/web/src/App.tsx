@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -24,17 +24,21 @@ import type {
 import { Alert, Badge, Select, Skeleton } from './components/ui/primitives';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { ToastContainer, type ToastItem } from './components/ui/Toast';
+// The public Home page is the entry point, so it is bundled eagerly. Every
+// internal page is loaded on demand with a route-level split — this keeps the
+// first paint (homepage) bundle small without changing any behaviour.
 import { HomePage, type HomeSearchPrefill } from './pages/HomePage';
-import { DashboardPage } from './pages/DashboardPage';
-import { CreateTripPage } from './pages/CreateTripPage';
-import { TripsPage } from './pages/TripsPage';
-import { SearchComparePage } from './pages/SearchComparePage';
-import { RecoveryPage } from './pages/RecoveryPage';
-import { AssistantPage } from './pages/AssistantPage';
-import { BudgetPage } from './pages/BudgetPage';
-import { CollaborationPage } from './pages/CollaborationPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { CoveragePage } from './pages/CoveragePage';
+
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const CreateTripPage = lazy(() => import('./pages/CreateTripPage').then((m) => ({ default: m.CreateTripPage })));
+const TripsPage = lazy(() => import('./pages/TripsPage').then((m) => ({ default: m.TripsPage })));
+const SearchComparePage = lazy(() => import('./pages/SearchComparePage').then((m) => ({ default: m.SearchComparePage })));
+const RecoveryPage = lazy(() => import('./pages/RecoveryPage').then((m) => ({ default: m.RecoveryPage })));
+const AssistantPage = lazy(() => import('./pages/AssistantPage').then((m) => ({ default: m.AssistantPage })));
+const BudgetPage = lazy(() => import('./pages/BudgetPage').then((m) => ({ default: m.BudgetPage })));
+const CollaborationPage = lazy(() => import('./pages/CollaborationPage').then((m) => ({ default: m.CollaborationPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const CoveragePage = lazy(() => import('./pages/CoveragePage').then((m) => ({ default: m.CoveragePage })));
 
 type TabKey =
   | 'home'
@@ -112,7 +116,7 @@ export function App() {
       });
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to connect to TripPivot API');
+      setError(err instanceof Error ? err.message : 'Failed to connect to Yatra API');
     } finally {
       setLoading(false);
     }
@@ -204,17 +208,46 @@ export function App() {
     pushToast('success', 'Segment Added', `Added "${option.title}" to ${activeTrip.title}.`);
   };
 
+  // The Home tab is a full-bleed premium LIGHT page with its own navbar, so it
+  // renders outside the app shell. Every other tab keeps the shared
+  // light sidebar/header layout.
+  if (tab === 'home') {
+    return (
+      <div className="min-h-screen bg-[#F8F9FC] text-[#14213D]">
+        {error && (
+          <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
+            <Alert tone="error" title="Backend Connection Error">
+              {error}
+            </Alert>
+          </div>
+        )}
+        <ErrorBoundary>
+          <HomePage
+            trips={trips}
+            onNavigate={(t) => setTab(t as TabKey)}
+            onSearchLive={handleHomeSearchLive}
+          />
+        </ErrorBoundary>
+        <ToastContainer
+          toasts={toasts}
+          placement="top-right"
+          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#070B19] text-slate-100 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#F8F9FC] text-[#14213D] flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-slate-800/80 lg:bg-[#0A1022] lg:p-4 lg:sticky lg:top-0 lg:h-screen">
-        <div className="flex items-center gap-3 px-2 pb-5 border-b border-slate-800/80">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-950/50">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-[#E2E8F0] lg:bg-white lg:p-4 lg:sticky lg:top-0 lg:h-screen">
+        <div className="flex items-center gap-3 px-2 pb-5 border-b border-[#E2E8F0]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
             <Compass className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-sm font-bold tracking-tight text-white">TripPivot SmartRoute</h1>
-            <p className="text-[11px] text-indigo-300/80">Find another way.</p>
+            <h1 className="text-sm font-bold tracking-tight text-[#14213D]">Yatra</h1>
+            <p className="text-[11px] font-semibold text-indigo-600">Find another way.</p>
           </div>
         </div>
 
@@ -227,10 +260,10 @@ export function App() {
                 key={item.key}
                 type="button"
                 onClick={() => setTab(item.key)}
-                className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition cursor-pointer ${
+                className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition cursor-pointer ${
                   active
                     ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:bg-slate-900/80 hover:text-slate-100'
+                    : 'text-[#475569] hover:bg-slate-100 hover:text-[#14213D]'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -240,9 +273,9 @@ export function App() {
           })}
         </nav>
 
-        <div className="pt-4 border-t border-slate-800/80 space-y-2">
+        <div className="pt-4 border-t border-[#E2E8F0] space-y-2">
           <div className="flex items-center justify-between px-1">
-            <span className="text-[11px] text-slate-400">Active Trip Data</span>
+            <span className="text-[11px] text-[#64748B]">Active Trip Data</span>
             <Badge tone={activeTrip?.isDemo ? 'amber' : 'emerald'}>
               {activeTrip?.isDemo ? 'DEMO DATA' : 'LIVE / USER DATA'}
             </Badge>
@@ -253,19 +286,19 @@ export function App() {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#070B19]/90 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/90 backdrop-blur-md">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 lg:hidden">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
                 <Compass className="h-4 w-4" />
               </div>
-              <span className="font-bold text-sm text-white">TripPivot</span>
+              <span className="font-bold text-sm text-[#14213D]">Yatra</span>
               {activeTrip?.isDemo && <Badge tone="amber">DEMO</Badge>}
             </div>
 
-            <div className="hidden lg:flex items-center gap-2 text-xs text-slate-400">
+            <div className="hidden lg:flex items-center gap-2 text-xs text-[#64748B]">
               <span>Active Workspace:</span>
-              <span className="font-medium text-slate-200">
+              <span className="font-medium text-[#334155]">
                 {activeTrip ? `${activeTrip.origin} → ${activeTrip.destination}` : 'No trip selected'}
               </span>
             </div>
@@ -312,8 +345,8 @@ export function App() {
                   key={item.key}
                   type="button"
                   onClick={() => setTab(item.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap cursor-pointer ${
-                    active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                    active ? 'bg-indigo-600 text-white' : 'text-[#475569] hover:text-[#14213D]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -346,15 +379,20 @@ export function App() {
               </div>
             </div>
           ) : (
+            <Suspense
+              fallback={
+                <div className="space-y-4">
+                  <Skeleton className="h-36 w-full" />
+                  <div className="grid gap-4 sm:grid-cols-4">
+                    <Skeleton className="h-24" />
+                    <Skeleton className="h-24" />
+                    <Skeleton className="h-24" />
+                    <Skeleton className="h-24" />
+                  </div>
+                </div>
+              }
+            >
             <>
-              {tab === 'home' && (
-                <HomePage
-                  trips={trips}
-                  onNavigate={(t) => setTab(t as TabKey)}
-                  onSearchLive={handleHomeSearchLive}
-                />
-              )}
-
               {tab === 'dashboard' && (
                 <DashboardPage
                   trips={trips}
@@ -441,6 +479,7 @@ export function App() {
 
               {tab === 'settings' && <SettingsPage />}
             </>
+            </Suspense>
           )}
           </ErrorBoundary>
         </main>

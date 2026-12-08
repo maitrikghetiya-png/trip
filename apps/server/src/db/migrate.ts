@@ -1,5 +1,7 @@
-import 'dotenv/config';
+import { loadEnv } from '../config/env.js';
 import { TripPivotRepository } from './repository.js';
+
+loadEnv();
 
 async function main() {
   const repo = new TripPivotRepository();

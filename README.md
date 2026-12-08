@@ -1,8 +1,8 @@
-# TripPivot SmartRoute
+# Yatra
 
 > **"When one route fails, find another way."**
 
-TripPivot SmartRoute is an AI-powered multi-modal travel planning and disruption recovery application built with **React, TypeScript, Vite, Tailwind CSS**, and a **NitroStack MCP (`@nitrostack/core`)** backend with **PostgreSQL** support.
+Yatra is an AI-powered multi-modal travel planning and disruption recovery application built with **React, TypeScript, Vite, Tailwind CSS**, and a **NitroStack MCP (`@nitrostack/core`)** backend with **PostgreSQL** support.
 
 > **Demo Data Notice:** Simulated schedules, fares, and booking references are clearly labeled `DEMO DATA` and served by `DemoTransportAdapter`. No real bookings, cancellations, or payments are ever executed without explicit user approval.
 

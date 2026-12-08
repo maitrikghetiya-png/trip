@@ -78,6 +78,7 @@ export function CityAutocomplete({
   required,
   disabled,
   autoFocus,
+  variant = 'light',
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -89,7 +90,10 @@ export function CityAutocomplete({
   required?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
+  /** Visual theme. Defaults to the app's light theme. */
+  variant?: 'dark' | 'light';
 }) {
+  const light = variant === 'light';
   const reactId = useId();
   const inputId = id ?? `city-autocomplete-${reactId}`;
   const listboxId = `${inputId}-listbox`;
@@ -160,12 +164,20 @@ export function CityAutocomplete({
   return (
     <div ref={wrapRef} className="relative">
       {label && (
-        <label htmlFor={inputId} className="block text-xs font-medium text-slate-300 mb-1.5">
+        <label
+          htmlFor={inputId}
+          className={clsx('block text-xs font-medium mb-1.5', light ? 'text-[#64748B]' : 'text-slate-300')}
+        >
           {label}
         </label>
       )}
       <div className="relative">
-        <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+        <MapPin
+          className={clsx(
+            'pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2',
+            light ? 'text-[#94A3B8]' : 'text-slate-500'
+          )}
+        />
         <input
           ref={inputRef}
           id={inputId}
@@ -182,16 +194,31 @@ export function CityAutocomplete({
           onChange={(e) => handleChange(e.target.value)}
           onFocus={() => setOpen(true)}
           onKeyDown={handleKeyDown}
-          className="w-full rounded-lg border border-slate-700 bg-slate-950 pl-9 pr-9 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"
+          className={clsx(
+            'w-full rounded-xl border pl-9 pr-9 py-2.5 text-sm transition focus:outline-none focus:ring-2 disabled:opacity-50',
+            light
+              ? 'border-[#E2E8F0] bg-white text-[#14213D] placeholder-[#94A3B8] focus:border-indigo-500 focus:ring-indigo-500/25'
+              : 'rounded-lg border-slate-700 bg-slate-950 py-2 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500'
+          )}
         />
-        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+        <ChevronDown
+          className={clsx(
+            'pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2',
+            light ? 'text-[#94A3B8]' : 'text-slate-500'
+          )}
+        />
       </div>
 
       {open && (results.length > 0 || showEmpty) && (
         <ul
           id={listboxId}
           role="listbox"
-          className="absolute z-50 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-slate-700 bg-slate-900 py-1 shadow-xl shadow-black/50"
+          className={clsx(
+            'absolute z-50 mt-1.5 max-h-72 w-full overflow-auto rounded-xl border py-1',
+            light
+              ? 'border-[#E2E8F0] bg-white shadow-[0_12px_32px_-12px_rgba(20,33,61,0.22)]'
+              : 'border-slate-700 bg-slate-900 shadow-xl shadow-black/50'
+          )}
         >
           {results.map((city, idx) => (
             <li
@@ -205,23 +232,45 @@ export function CityAutocomplete({
               onMouseEnter={() => setHighlight(idx)}
               className={clsx(
                 'flex cursor-pointer items-start justify-between gap-3 px-3 py-2 text-sm',
-                idx === highlight ? 'bg-indigo-600/25' : 'hover:bg-slate-800/70'
+                light
+                  ? idx === highlight
+                    ? 'bg-indigo-50'
+                    : 'hover:bg-slate-50'
+                  : idx === highlight
+                    ? 'bg-indigo-600/25'
+                    : 'hover:bg-slate-800/70'
               )}
             >
               <div className="min-w-0">
-                <div className="font-medium text-slate-100">{city.name}</div>
-                <div className="text-xs text-slate-400">
+                <div className={clsx('font-medium', light ? 'text-[#14213D]' : 'text-slate-100')}>
+                  {city.name}
+                </div>
+                <div className={clsx('text-xs', light ? 'text-[#64748B]' : 'text-slate-400')}>
                   {city.state}, {city.country}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1 pt-0.5">
                 {city.iata && (
-                  <span className="rounded border border-indigo-500/40 bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-medium text-indigo-300">
+                  <span
+                    className={clsx(
+                      'rounded px-1.5 py-0.5 text-[10px] font-medium border',
+                      light
+                        ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                        : 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300'
+                    )}
+                  >
                     {city.iata}
                   </span>
                 )}
                 {city.railwayCode && (
-                  <span className="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
+                  <span
+                    className={clsx(
+                      'rounded px-1.5 py-0.5 text-[10px] font-medium border',
+                      light
+                        ? 'border-[#E2E8F0] bg-slate-100 text-[#475569]'
+                        : 'border-slate-600 bg-slate-800 text-slate-300'
+                    )}
+                  >
                     {city.railwayCode}
                   </span>
                 )}
@@ -229,7 +278,7 @@ export function CityAutocomplete({
             </li>
           ))}
           {showEmpty && (
-            <li className="px-3 py-2 text-xs text-slate-500">
+            <li className={clsx('px-3 py-2 text-xs', light ? 'text-[#64748B]' : 'text-slate-500')}>
               No matching Indian city found. Check the spelling or try a nearby larger city.
             </li>
           )}

@@ -55,7 +55,7 @@ async function fetchPage(page: number, collectedAt: string): Promise<TrainCatalo
       ? 'https://etrain.info/list/PASS-TRAINS'
       : `https://etrain.info/list/PASS-TRAINS?page=${page}`;
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'TripPivot-Catalog-Importer/1.0' },
+    headers: { 'User-Agent': 'Yatra-Catalog-Importer/1.0' },
   });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} on page ${page}`);

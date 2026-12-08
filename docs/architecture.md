@@ -1,4 +1,4 @@
-# TripPivot SmartRoute — Technical Architecture
+# Yatra — Technical Architecture
 
 > **"When one route fails, find another way."**
 

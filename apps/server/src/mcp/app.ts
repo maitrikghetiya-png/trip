@@ -47,7 +47,7 @@ export interface McpRuntime {
 
 @Module({
   name: 'trippivot-smartroute-module',
-  description: 'TripPivot SmartRoute multi-modal travel planning and recovery MCP module',
+  description: 'Yatra multi-modal travel planning and recovery MCP module',
   controllers: [TripTools, TransportTools, RecoveryTools, BudgetTools, CollaborationTools],
 })
 export class TripPivotModule {}
@@ -67,7 +67,7 @@ export function buildNitroStackRuntime(services: AppServices): McpRuntime {
   const server = createServer({
     name: 'trippivot-smartroute-mcp',
     version: '1.0.0',
-    description: 'TripPivot SmartRoute NitroStack MCP Server — When one route fails, find another way.',
+    description: 'Yatra NitroStack MCP Server — When one route fails, find another way.',
   });
 
   const controllers = [
@@ -108,7 +108,7 @@ export function buildNitroStackRuntime(services: AppServices): McpRuntime {
       mimeType: 'text/html',
       handler: async () => ({
         type: 'text' as const,
-        data: '<div>TripPivot Route Comparison Widget — rendered natively in TripPivot SmartRoute UI.</div>',
+        data: '<div>Yatra Route Comparison Widget — rendered natively in Yatra UI.</div>',
       }),
     })
   );
@@ -121,7 +121,7 @@ export function buildNitroStackRuntime(services: AppServices): McpRuntime {
       mimeType: 'text/html',
       handler: async () => ({
         type: 'text' as const,
-        data: '<div>TripPivot SmartRoute Recovery Plan Widget — rendered natively in TripPivot SmartRoute UI.</div>',
+        data: '<div>Yatra Recovery Plan Widget — rendered natively in Yatra UI.</div>',
       }),
     })
   );

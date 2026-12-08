@@ -19,7 +19,7 @@ import { BudgetTools } from '../tools/BudgetTools.js';
 
 @Module({
   name: 'trippivot-smartroute',
-  description: 'TripPivot SmartRoute multi-modal planning, comparison, recovery, and budget module',
+  description: 'Yatra multi-modal planning, comparison, recovery, and budget module',
   providers: [
     TripPivotRepository,
     FlightProviderAdapter,

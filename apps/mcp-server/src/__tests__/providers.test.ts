@@ -10,6 +10,12 @@ import {
 import { TransportService } from '../services/TransportService.js';
 import { RecoveryEngine } from '../recovery/RecoveryEngine.js';
 import { TripPivotRepository } from '../db/repository.js';
+import {
+  findIndianLocation,
+  resolvePrimaryAirport,
+  resolvePrimaryRailway,
+  resolveBusCityName,
+} from '@trippivot/shared';
 
 describe('Transport Provider Integration Layer (No Mock in Production)', () => {
   afterEach(() => {
@@ -360,5 +366,267 @@ describe('Transport Provider Integration Layer (No Mock in Production)', () => {
     expect(res.status).toBe('LIVE');
     expect(res.options).toEqual([]);
     expect(res.demoNotice).toContain('No train options found');
+  });
+});
+
+/**
+ * Route coverage for ARBITRARY Indian city pairs.
+ *
+ * The audit only sampled 5 routes; these extra pairs are TEST CASES, not a
+ * supported-route allow-list — production search has no hardcoded route list.
+ * Each case asserts that:
+ *   1. both cities resolve to a real dataset location (state + country),
+ *   2. per-provider identifiers resolve honestly (never fabricated),
+ *   3. the comparison is not blocked by any route list,
+ *   4. provider outcomes are classified honestly
+ *      (LIVE / ZERO_RESULTS / PROVIDER_UNAVAILABLE / PROVIDER_NOT_CONFIGURED).
+ */
+const ADDITIONAL_ROUTE_PAIRS: Array<[string, string]> = [
+  ['Jaipur', 'Varanasi'],
+  ['Indore', 'Nagpur'],
+  ['Lucknow', 'Dehradun'],
+  ['Guwahati', 'Shillong'],
+  ['Bhubaneswar', 'Visakhapatnam'],
+  ['Patna', 'Ranchi'],
+  ['Amritsar', 'Shimla'],
+  ['Mysuru', 'Tirupati'],
+];
+
+function disabledTransportService(): TransportService {
+  const cfg = { enabled: false, timeoutMs: 1000, rateLimitPerMinute: 10 };
+  return new TransportService(
+    new FlightProviderAdapter(cfg),
+    new FlightFareProviderAdapter(cfg),
+    new TrainProviderAdapter(cfg),
+    new BusProviderAdapter(cfg)
+  );
+}
+
+describe('Route coverage — arbitrary Indian city pairs (no hardcoded allow-list)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('resolves every additional route city to a dataset location with state + country', () => {
+    for (const [from, to] of ADDITIONAL_ROUTE_PAIRS) {
+      const o = findIndianLocation(from);
+      const d = findIndianLocation(to);
+      expect(o, `origin ${from}`).toBeDefined();
+      expect(d, `destination ${to}`).toBeDefined();
+      expect(o!.country).toBe('India');
+      expect(d!.country).toBe('India');
+      expect(o!.state).toBeTruthy();
+      expect(d!.state).toBeTruthy();
+    }
+  });
+
+  it('exposes provider-specific identifiers per city without fabricating any code', () => {
+    for (const [from, to] of ADDITIONAL_ROUTE_PAIRS) {
+      for (const city of [from, to]) {
+        const canonical = findIndianLocation(city)!.name;
+
+        // Buses: BusPlease always receives a real, provider-compatible city name.
+        const busCity = resolveBusCityName(city);
+        expect(busCity, `bus city for ${city}`).toBeTruthy();
+        expect(busCity).not.toMatch(/^[A-Z]{3}$/); // an IATA code is NOT used as a bus id
+
+        // Flights: a code, when present, is a real IATA code mapped back to THIS city.
+        const airport = resolvePrimaryAirport(city);
+        if (airport) {
+          expect(airport).toMatch(/^[A-Z]{3}$/);
+          expect(findIndianLocation(airport)?.name, `airport ${airport} -> city`).toBe(canonical);
+        }
+
+        // Trains: a code, when present, is a real station code mapped back to THIS city.
+        const rail = resolvePrimaryRailway(city);
+        if (rail) {
+          expect(rail).toMatch(/^[A-Z0-9]{2,6}$/);
+          expect(findIndianLocation(rail)?.name, `rail ${rail} -> city`).toBe(canonical);
+        }
+      }
+    }
+  });
+
+  it('reports missing airport/rail codes honestly (never invents an identifier)', () => {
+    // Shimla has no mapped airport -> flight search for Amritsar <-> Shimla is honestly
+    // unavailable rather than sent with a fabricated IATA code.
+    expect(resolvePrimaryAirport('Shimla')).toBeNull();
+    expect(resolvePrimaryAirport('Amritsar')).toBe('ATQ');
+    // Shillong has no mapped railway station -> train search is honestly unavailable.
+    expect(resolvePrimaryRailway('Shillong')).toBeNull();
+    expect(resolvePrimaryRailway('Guwahati')).toBe('GHY');
+    // Verified codes for the remaining route cities.
+    expect(resolvePrimaryAirport('Jaipur')).toBe('JAI');
+    expect(resolvePrimaryAirport('Varanasi')).toBe('VNS');
+    expect(resolvePrimaryAirport('Indore')).toBe('IDR');
+    expect(resolvePrimaryAirport('Nagpur')).toBe('NAG');
+    expect(resolvePrimaryAirport('Bhubaneswar')).toBe('BBI');
+    expect(resolvePrimaryAirport('Visakhapatnam')).toBe('VTZ');
+    expect(resolvePrimaryRailway('Patna')).toBe('PNBE');
+    expect(resolvePrimaryRailway('Ranchi')).toBe('RNC');
+  });
+
+  it('is NOT blocked by a hardcoded route list — every pair yields an honest report', async () => {
+    const svc = disabledTransportService();
+    for (const [from, to] of ADDITIONAL_ROUTE_PAIRS) {
+      const report = await svc.compareTransportOptions({
+        origin: from,
+        destination: to,
+        date: '2026-12-20',
+        modes: ['flight', 'train', 'bus'],
+      });
+      expect(report.isDemo, `${from}->${to} isDemo`).toBe(false);
+      expect(report.entries, `${from}->${to} fabricated entries`).toEqual([]);
+      // Statuses exist (a "route not supported" block would throw instead).
+      expect(report.providerStatuses.length).toBeGreaterThan(0);
+      for (const p of report.providerStatuses) {
+        expect(p.status).toBe('PROVIDER_UNAVAILABLE');
+        expect(p.count).toBe(0);
+      }
+    }
+  });
+
+  it('distinguishes PROVIDER_NOT_CONFIGURED with zero calls and zero fabricated options', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const notConfigured = new TransportService(
+      new FlightProviderAdapter({ enabled: true, timeoutMs: 1000, rateLimitPerMinute: 10 }),
+      new FlightFareProviderAdapter({ enabled: true, timeoutMs: 1000, rateLimitPerMinute: 10 }),
+      new TrainProviderAdapter({ enabled: true, timeoutMs: 1000, rateLimitPerMinute: 10 }),
+      new BusProviderAdapter({ enabled: true, timeoutMs: 1000, rateLimitPerMinute: 10 })
+    );
+
+    const report = await notConfigured.compareTransportOptions({
+      origin: 'Jaipur',
+      destination: 'Varanasi',
+      date: '2026-12-20',
+    });
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(report.entries).toEqual([]);
+    expect(report.providerStatuses.every((p) => p.status === 'PROVIDER_NOT_CONFIGURED')).toBe(true);
+  });
+
+  it('records LIVE results per route when a provider is configured', async () => {
+    // A configured RailCore returning one train for every requested pair.
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      const train = {
+        train_number: '12345',
+        from_station_code: 'FRO',
+        to_station_code: 'TOD',
+        extended_train_name: 'Route Coverage Express',
+        departure_time: '08:00',
+        arrival_time: '16:00',
+        duration_minutes: 480,
+        distance_km: 420,
+        train_type: 'EXPRESS',
+        availability_summary: [
+          { class_code: 'SL', status: 'AVAILABLE', text: 'AVAILABLE-0100', fare: 500 },
+        ],
+      };
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: { trains: [train] },
+          meta: { timestamp: '2026-12-20T08:00:00Z' },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    });
+
+    const svc = new TransportService(
+      new FlightProviderAdapter({ enabled: false, timeoutMs: 1000, rateLimitPerMinute: 10 }),
+      new FlightFareProviderAdapter({ enabled: false, timeoutMs: 1000, rateLimitPerMinute: 10 }),
+      new TrainProviderAdapter({
+        enabled: true,
+        timeoutMs: 1000,
+        rateLimitPerMinute: 100,
+        apiUrl: 'https://ir.railcore.tech/v1',
+        apiKey: 'test-key',
+      }),
+      new BusProviderAdapter({ enabled: false, timeoutMs: 1000, rateLimitPerMinute: 10 })
+    );
+
+    // Only pairs where BOTH cities have a verified station code can reach RailCore.
+    const trainPairs = ADDITIONAL_ROUTE_PAIRS.filter(
+      ([from, to]) => resolvePrimaryRailway(from) && resolvePrimaryRailway(to)
+    );
+    expect(trainPairs.length).toBe(ADDITIONAL_ROUTE_PAIRS.length - 1); // Guwahati->Shillong excluded
+
+    for (const [from, to] of trainPairs) {
+      const report = await svc.compareTransportOptions({
+        origin: from,
+        destination: to,
+        date: '2026-12-20',
+        modes: ['train'],
+      });
+      const trainStatus = report.providerStatuses.find((p) => p.mode === 'train');
+      expect(trainStatus?.status, `${from}->${to} train status`).toBe('LIVE');
+      expect(trainStatus?.count, `${from}->${to} train count`).toBeGreaterThan(0);
+      expect(report.entries.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('reports the missing-station pair honestly as PROVIDER_UNAVAILABLE (LOCATION_NOT_SUPPORTED)', async () => {
+    // Shillong has no verified station code, so an ENABLED+configured RailCore is
+    // never sent a fabricated code — it reports LOCATION_NOT_SUPPORTED instead.
+    const svc = new TransportService(
+      new FlightProviderAdapter({ enabled: false, timeoutMs: 1000, rateLimitPerMinute: 10 }),
+      new FlightFareProviderAdapter({ enabled: false, timeoutMs: 1000, rateLimitPerMinute: 10 }),
+      new TrainProviderAdapter({
+        enabled: true,
+        timeoutMs: 1000,
+        rateLimitPerMinute: 10,
+        apiUrl: 'https://ir.railcore.tech/v1',
+        apiKey: 'test-key',
+      }),
+      new BusProviderAdapter({ enabled: false, timeoutMs: 1000, rateLimitPerMinute: 10 })
+    );
+    const report = await svc.compareTransportOptions({
+      origin: 'Guwahati',
+      destination: 'Shillong',
+      date: '2026-12-20',
+      modes: ['train'],
+    });
+    const trainStatus = report.providerStatuses.find((p) => p.mode === 'train');
+    expect(trainStatus?.status).toBe('PROVIDER_UNAVAILABLE');
+    expect(trainStatus?.unavailableReason).toContain('LOCATION_NOT_SUPPORTED');
+    expect(report.entries).toEqual([]);
+  });
+
+  it('reports ZERO_RESULTS (not an error, not fake data) when a configured provider has no trains', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: 'NO_TRAINS_FOUND', message: 'No train was found' },
+          meta: { timestamp: '2026-12-20T08:00:00Z' },
+        }),
+        { status: 404, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    const svc = new TransportService(
+      new FlightProviderAdapter({ enabled: false, timeoutMs: 1000, rateLimitPerMinute: 10 }),
+      new FlightFareProviderAdapter({ enabled: false, timeoutMs: 1000, rateLimitPerMinute: 10 }),
+      new TrainProviderAdapter({
+        enabled: true,
+        timeoutMs: 1000,
+        rateLimitPerMinute: 10,
+        apiUrl: 'https://ir.railcore.tech/v1',
+        apiKey: 'test-key',
+      }),
+      new BusProviderAdapter({ enabled: false, timeoutMs: 1000, rateLimitPerMinute: 10 })
+    );
+
+    const report = await svc.compareTransportOptions({
+      origin: 'Patna',
+      destination: 'Ranchi',
+      date: '2026-12-20',
+      modes: ['train'],
+    });
+    const trainStatus = report.providerStatuses.find((p) => p.mode === 'train');
+    expect(trainStatus?.status).toBe('LIVE'); // provider answered, just no trains
+    expect(trainStatus?.count).toBe(0);
+    expect(report.entries).toEqual([]);
+    expect(report.isDemo).toBe(false);
   });
 });

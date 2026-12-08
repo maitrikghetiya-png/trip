@@ -1,9 +1,8 @@
-import fs from 'node:fs';
-import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
+import { loadEnv } from './config/env.js';
 import { createServices } from './mcp/container.js';
 import { buildNitroStackRuntime } from './mcp/app.js';
 import { McpClientService } from './services/McpClientService.js';
@@ -13,23 +12,10 @@ import { createApiRouter } from './api/router.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Environment loading order:
-//   1. apps/server/.env (cwd) wins whenever it defines a non-empty value.
-//   2. The monorepo root .env then fills ONLY the keys this package left empty or
-//      unset, so one root config keeps all workspaces in sync without duplicating
-//      secrets into this package. Without step 2 an empty `GEMINI_API_KEY=` here
-//      would permanently shadow the working key in the root .env.
-dotenv.config();
-const rootEnvPath = path.resolve(__dirname, '../../../.env');
-if (fs.existsSync(rootEnvPath)) {
-  const rootEnv = dotenv.parse(fs.readFileSync(rootEnvPath));
-  for (const [key, value] of Object.entries(rootEnv)) {
-    const current = process.env[key];
-    if (current === undefined || current === '') {
-      process.env[key] = value;
-    }
-  }
-}
+// Environment configuration is resolved from the monorepo root `.env` (single
+// source of truth) plus an optional package-local `apps/server/.env` fallback.
+// The real process environment always wins. See ./config/env.ts for precedence.
+loadEnv();
 
 function parseCorsOrigins(): string[] | boolean {
   const raw = process.env.CORS_ORIGIN?.trim();
@@ -113,7 +99,7 @@ async function bootstrap() {
       JSON.stringify({
         level: 'info',
         timestamp: new Date().toISOString(),
-        message: `TripPivot SmartRoute API listening on http://${host}:${port}`,
+        message: `Yatra API listening on http://${host}:${port}`,
         storage: storage.backend,
         mcpToolsCount: mcp.listToolCatalog().length,
       })

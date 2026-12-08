@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Pool } from 'pg';
+import { Pool, type PoolConfig } from 'pg';
 import type {
   Trip,
   Segment,
@@ -24,6 +24,53 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function deepClone<T>(val: T): T {
   return JSON.parse(JSON.stringify(val)) as T;
+}
+
+/**
+ * Strip the database URL / credentials out of any error text so a connection
+ * failure can be logged and surfaced in the health payload without leaking
+ * secrets to logs or the frontend.
+ */
+export function sanitizeDbError(err: unknown, databaseUrl?: string): string {
+  let message = err instanceof Error ? err.message : String(err);
+  if (databaseUrl) message = message.split(databaseUrl).join('[DATABASE_URL]');
+  // Mask credentials in any postgres:// or postgresql:// connection string.
+  message = message.replace(/postgres(?:ql)?:\/\/[^\s'"]+/gi, '[DATABASE_URL]');
+  return message;
+}
+
+/** Resolve TLS for hosted PostgreSQL without hardcoding it. */
+function resolveSsl(databaseUrl: string): PoolConfig['ssl'] {
+  const flag = process.env.DATABASE_SSL?.trim().toLowerCase();
+  if (flag === 'true' || flag === 'require') return { rejectUnauthorized: false };
+  if (flag === 'false' || flag === 'disable') return undefined;
+  if (/sslmode=(require|verify-ca|verify-full)/i.test(databaseUrl)) return { rejectUnauthorized: false };
+  return undefined;
+}
+
+/**
+ * Load the canonical SQL schema. It lives next to this file in dev
+ * (src/db/schema.sql) and is copied into dist/db/schema.sql at build time, but
+ * we also probe the workspace copy so `node dist/index.js` can never silently
+ * start without a schema because of a missing build artifact.
+ */
+function readSchemaSql(): string {
+  const candidates = [
+    path.join(__dirname, 'schema.sql'), // src/db (tsx) or dist/db (node)
+    path.resolve(process.cwd(), 'src/db/schema.sql'),
+    path.resolve(process.cwd(), 'db/schema.sql'),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return fs.readFileSync(candidate, 'utf-8');
+  }
+  throw new Error(
+    `Database schema file (schema.sql) not found. Looked in: ${candidates.join(', ')}`
+  );
+}
+
+/** True when the process must refuse to run without a working database. */
+function isDatabaseRequired(): boolean {
+  return (process.env.NODE_ENV ?? '').toLowerCase() === 'production';
 }
 
 export class TripPivotRepository {
@@ -63,7 +110,12 @@ export class TripPivotRepository {
     const databaseUrl = process.env.DATABASE_URL;
     if (!databaseUrl) {
       this.pgReady = false;
-      this.pgError = 'DATABASE_URL not set; using in-memory demo store';
+      this.pgError = 'DATABASE_URL is not set';
+      if (isDatabaseRequired()) {
+        throw new Error(
+          'DATABASE_URL is required in production but was not set. Refusing to silently fall back to the in-memory store.'
+        );
+      }
       return;
     }
 
@@ -71,6 +123,7 @@ export class TripPivotRepository {
       this.pool = new Pool({
         connectionString: databaseUrl,
         connectionTimeoutMillis: 2500,
+        ssl: resolveSsl(databaseUrl),
       });
       await this.pool.query('SELECT 1');
       await this.ensureSchema();
@@ -80,10 +133,15 @@ export class TripPivotRepository {
       this.pgError = null;
     } catch (err) {
       this.pgReady = false;
-      this.pgError = err instanceof Error ? err.message : 'PostgreSQL unavailable';
+      this.pgError = sanitizeDbError(err, databaseUrl);
       if (this.pool) {
         await this.pool.end().catch(() => {});
         this.pool = null;
+      }
+      if (isDatabaseRequired()) {
+        throw new Error(
+          `PostgreSQL is unavailable and NODE_ENV=production forbids the in-memory fallback: ${this.pgError}`
+        );
       }
     }
   }
@@ -100,8 +158,7 @@ export class TripPivotRepository {
 
   async ensureSchema(): Promise<void> {
     if (!this.pool) return;
-    const schemaPath = path.join(__dirname, 'schema.sql');
-    const sql = fs.readFileSync(schemaPath, 'utf-8');
+    const sql = readSchemaSql();
     await this.pool.query(sql);
   }
 
@@ -167,6 +224,10 @@ export class TripPivotRepository {
         description: row.description,
         origin: row.origin,
         destination: row.destination,
+        originIata: row.origin_iata ?? undefined,
+        destinationIata: row.destination_iata ?? undefined,
+        originRailCode: row.origin_rail_code ?? undefined,
+        destinationRailCode: row.destination_rail_code ?? undefined,
         startDate: row.start_date,
         endDate: row.end_date,
         budgetUsd: Number(row.budget_usd),
@@ -184,7 +245,7 @@ export class TripPivotRepository {
       this.disruptions.set(row.id, {
         id: row.id,
         tripId: row.trip_id,
-        segmentId: row.segment_id,
+        segmentId: row.segment_id ?? '',
         type: row.type,
         severity: row.severity,
         delayMinutes: Number(row.delay_minutes),
@@ -245,82 +306,139 @@ export class TripPivotRepository {
     }
   }
 
+  /**
+   * Run a PostgreSQL statement and re-throw any failure with the connection
+   * string / credentials stripped, so a write error can be logged or returned to
+   * the client without ever leaking DATABASE_URL.
+   */
+  private async runPg<T>(fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn();
+    } catch (err) {
+      throw new Error(`Database error: ${sanitizeDbError(err, process.env.DATABASE_URL)}`);
+    }
+  }
+
   private async insertTripPg(trip: Trip): Promise<void> {
     if (!this.pool) return;
-    await this.pool.query(
-      `INSERT INTO trips (id, title, description, origin, destination, start_date, end_date, budget_usd, currency, status, is_demo, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+    await this.runPg(() =>
+      this.pool!.query(
+        `INSERT INTO trips (id, title, description, origin, destination, origin_iata, destination_iata, origin_rail_code, destination_rail_code, start_date, end_date, budget_usd, currency, status, is_demo, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
        ON CONFLICT (id) DO UPDATE SET
          title = EXCLUDED.title, description = EXCLUDED.description, origin = EXCLUDED.origin,
-         destination = EXCLUDED.destination, start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date,
+         destination = EXCLUDED.destination, origin_iata = EXCLUDED.origin_iata,
+         destination_iata = EXCLUDED.destination_iata, origin_rail_code = EXCLUDED.origin_rail_code,
+         destination_rail_code = EXCLUDED.destination_rail_code,
+         start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date,
          budget_usd = EXCLUDED.budget_usd, status = EXCLUDED.status, updated_at = EXCLUDED.updated_at`,
-      [
-        trip.id,
-        trip.title,
-        trip.description,
-        trip.origin,
-        trip.destination,
-        trip.startDate,
-        trip.endDate,
-        trip.budgetUsd,
-        trip.currency,
-        trip.status,
-        trip.isDemo,
-        trip.createdAt,
-        trip.updatedAt,
-      ]
-    );
-    await this.pool.query('DELETE FROM segments WHERE trip_id = $1', [trip.id]);
-    for (const seg of trip.segments) {
-      await this.pool.query(
-        `INSERT INTO segments (id, trip_id, order_index, mode, provider, carrier_code, origin, destination, departure_time, arrival_time, duration_minutes, cost_usd, status, booking_ref, is_demo, notes)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
         [
-          seg.id,
-          seg.tripId,
-          seg.orderIndex,
-          seg.mode,
-          seg.provider,
-          seg.carrierCode,
-          seg.origin,
-          seg.destination,
-          seg.departureTime,
-          seg.arrivalTime,
-          seg.durationMinutes,
-          seg.costUsd,
-          seg.status,
-          seg.bookingRef ?? null,
-          seg.isDemo,
-          seg.notes ?? null,
+          trip.id,
+          trip.title,
+          trip.description,
+          trip.origin,
+          trip.destination,
+          trip.originIata ?? null,
+          trip.destinationIata ?? null,
+          trip.originRailCode ?? null,
+          trip.destinationRailCode ?? null,
+          trip.startDate,
+          trip.endDate,
+          trip.budgetUsd,
+          trip.currency,
+          trip.status,
+          trip.isDemo,
+          trip.createdAt,
+          trip.updatedAt,
         ]
+      )
+    );
+    // Persist segments non-destructively: upsert each segment and remove only
+    // segments that are no longer part of the trip. We must NOT blanket-DELETE
+    // the trip's segments before re-inserting, because disruptions/recovery_plans
+    // reference segments(id) — a delete-all would cascade away approved recovery
+    // history (see schema.sql ON DELETE SET NULL comments).
+    const segmentIds = trip.segments.map((s) => s.id);
+    await this.runPg(() =>
+      this.pool!.query('DELETE FROM segments WHERE trip_id = $1 AND NOT (id = ANY($2::text[]))', [
+        trip.id,
+        segmentIds,
+      ])
+    );
+    for (const seg of trip.segments) {
+      await this.runPg(() =>
+        this.pool!.query(
+          `INSERT INTO segments (id, trip_id, order_index, mode, provider, carrier_code, origin, destination, departure_time, arrival_time, duration_minutes, cost_usd, status, booking_ref, is_demo, notes)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+         ON CONFLICT (id) DO UPDATE SET
+           trip_id = EXCLUDED.trip_id,
+           order_index = EXCLUDED.order_index,
+           mode = EXCLUDED.mode,
+           provider = EXCLUDED.provider,
+           carrier_code = EXCLUDED.carrier_code,
+           origin = EXCLUDED.origin,
+           destination = EXCLUDED.destination,
+           departure_time = EXCLUDED.departure_time,
+           arrival_time = EXCLUDED.arrival_time,
+           duration_minutes = EXCLUDED.duration_minutes,
+           cost_usd = EXCLUDED.cost_usd,
+           status = EXCLUDED.status,
+           booking_ref = EXCLUDED.booking_ref,
+           is_demo = EXCLUDED.is_demo,
+           notes = EXCLUDED.notes`,
+          [
+            seg.id,
+            seg.tripId,
+            seg.orderIndex,
+            seg.mode,
+            seg.provider,
+            seg.carrierCode,
+            seg.origin,
+            seg.destination,
+            seg.departureTime,
+            seg.arrivalTime,
+            seg.durationMinutes,
+            seg.costUsd,
+            seg.status,
+            seg.bookingRef ?? null,
+            seg.isDemo,
+            seg.notes ?? null,
+          ]
+        )
       );
     }
   }
 
   private async insertExpensePg(exp: Expense): Promise<void> {
     if (!this.pool) return;
-    await this.pool.query(
-      `INSERT INTO expenses (id, trip_id, category, description, amount_usd, paid_by, created_at)
+    await this.runPg(() =>
+      this.pool!.query(
+        `INSERT INTO expenses (id, trip_id, category, description, amount_usd, paid_by, created_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO NOTHING`,
-      [exp.id, exp.tripId, exp.category, exp.description, exp.amountUsd, exp.paidBy, exp.createdAt]
+        [exp.id, exp.tripId, exp.category, exp.description, exp.amountUsd, exp.paidBy, exp.createdAt]
+      )
     );
   }
 
   private async insertCollaboratorPg(col: Collaborator): Promise<void> {
     if (!this.pool) return;
-    await this.pool.query(
-      `INSERT INTO collaborators (id, trip_id, name, email, role, avatar_color, joined_at)
+    await this.runPg(() =>
+      this.pool!.query(
+        `INSERT INTO collaborators (id, trip_id, name, email, role, avatar_color, joined_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO NOTHING`,
-      [col.id, col.tripId, col.name, col.email, col.role, col.avatarColor, col.joinedAt]
+        [col.id, col.tripId, col.name, col.email, col.role, col.avatarColor, col.joinedAt]
+      )
     );
   }
 
   private async insertCommentPg(cmt: TripComment): Promise<void> {
     if (!this.pool) return;
-    await this.pool.query(
-      `INSERT INTO trip_comments (id, trip_id, author_name, message, recovery_option_id, created_at)
+    await this.runPg(() =>
+      this.pool!.query(
+        `INSERT INTO trip_comments (id, trip_id, author_name, message, recovery_option_id, created_at)
        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO NOTHING`,
-      [cmt.id, cmt.tripId, cmt.authorName, cmt.message, cmt.recoveryOptionId ?? null, cmt.createdAt]
+        [cmt.id, cmt.tripId, cmt.authorName, cmt.message, cmt.recoveryOptionId ?? null, cmt.createdAt]
+      )
     );
   }
 
@@ -344,10 +462,12 @@ export class TripPivotRepository {
         .map((s, idx) => ({ ...s, orderIndex: idx })),
       updatedAt: new Date().toISOString(),
     };
-    this.trips.set(normalized.id, normalized);
+    // Write-through to PostgreSQL first so a failure surfaces to the caller
+    // instead of being masked by an in-memory-only update.
     if (this.pgReady) {
       await this.insertTripPg(normalized);
     }
+    this.trips.set(normalized.id, normalized);
     return deepClone(normalized);
   }
 
@@ -363,21 +483,23 @@ export class TripPivotRepository {
     const copy = deepClone(disruption);
     this.disruptions.set(copy.id, copy);
     if (this.pgReady && this.pool) {
-      await this.pool.query(
-        `INSERT INTO disruptions (id, trip_id, segment_id, type, severity, delay_minutes, reason, reported_at, resolved)
+      await this.runPg(() =>
+        this.pool!.query(
+          `INSERT INTO disruptions (id, trip_id, segment_id, type, severity, delay_minutes, reason, reported_at, resolved)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
          ON CONFLICT (id) DO UPDATE SET resolved = EXCLUDED.resolved, delay_minutes = EXCLUDED.delay_minutes`,
-        [
-          copy.id,
-          copy.tripId,
-          copy.segmentId,
-          copy.type,
-          copy.severity,
-          copy.delayMinutes,
-          copy.reason,
-          copy.reportedAt,
-          copy.resolved,
-        ]
+          [
+            copy.id,
+            copy.tripId,
+            copy.segmentId,
+            copy.type,
+            copy.severity,
+            copy.delayMinutes,
+            copy.reason,
+            copy.reportedAt,
+            copy.resolved,
+          ]
+        )
       );
     }
     return deepClone(copy);
@@ -400,8 +522,9 @@ export class TripPivotRepository {
     const copy = deepClone(plan);
     this.recoveryPlans.set(copy.id, copy);
     if (this.pgReady && this.pool) {
-      await this.pool.query(
-        `INSERT INTO recovery_plans (id, trip_id, disruption_id, created_at, status, approved_by, approved_at, selected_option_id, payload)
+      await this.runPg(() =>
+        this.pool!.query(
+          `INSERT INTO recovery_plans (id, trip_id, disruption_id, created_at, status, approved_by, approved_at, selected_option_id, payload)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
          ON CONFLICT (id) DO UPDATE SET
            status = EXCLUDED.status,
@@ -409,17 +532,18 @@ export class TripPivotRepository {
            approved_at = EXCLUDED.approved_at,
            selected_option_id = EXCLUDED.selected_option_id,
            payload = EXCLUDED.payload`,
-        [
-          copy.id,
-          copy.tripId,
-          copy.disruptionId,
-          copy.createdAt,
-          copy.status,
-          copy.approvedBy ?? null,
-          copy.approvedAt ?? null,
-          copy.selectedOptionId ?? null,
-          JSON.stringify(copy),
-        ]
+          [
+            copy.id,
+            copy.tripId,
+            copy.disruptionId,
+            copy.createdAt,
+            copy.status,
+            copy.approvedBy ?? null,
+            copy.approvedAt ?? null,
+            copy.selectedOptionId ?? null,
+            JSON.stringify(copy),
+          ]
+        )
       );
     }
     return deepClone(copy);
@@ -451,9 +575,11 @@ export class TripPivotRepository {
     const copy = deepClone(expense);
     this.expenses.set(copy.id, copy);
     if (this.pgReady && this.pool) {
-      await this.pool.query(
-        `UPDATE expenses SET category = $1, description = $2, amount_usd = $3, paid_by = $4 WHERE id = $5`,
-        [copy.category, copy.description, copy.amountUsd, copy.paidBy, copy.id]
+      await this.runPg(() =>
+        this.pool!.query(
+          `UPDATE expenses SET category = $1, description = $2, amount_usd = $3, paid_by = $4 WHERE id = $5`,
+          [copy.category, copy.description, copy.amountUsd, copy.paidBy, copy.id]
+        )
       );
     }
     return deepClone(copy);

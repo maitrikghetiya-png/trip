@@ -1,7 +1,75 @@
 @import "tailwindcss";
 
+@theme {
+  /* Brand typography — Inter with sensible system fallbacks. */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+}
+
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-slate-950 text-slate-100;
+    @apply bg-[#F8F9FC] text-[#14213D];
+  }
+}
+
+/* Subtle, tasteful motion used by the home page route lines. Disabled for
+   users who prefer reduced motion. */
+@keyframes tp-route-dash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.tp-route-dash {
+  stroke-dasharray: 5 7;
+  animation: tp-route-dash 1.4s linear infinite;
+}
+
+@keyframes tp-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.tp-float {
+  animation: tp-float 6s ease-in-out infinite;
+}
+
+/* OpenStreetMap / Leaflet styling for the home page "Explore Bhopal" map. */
+.leaflet-container {
+  font-family: inherit;
+}
+
+.tp-map-label {
+  border: 1px solid #e2e8f0;
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #14213d;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(20, 33, 61, 0.06), 0 10px 24px -14px rgba(20, 33, 61, 0.5);
+}
+
+.tp-map-label.leaflet-tooltip-right::before {
+  border-right-color: #e2e8f0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .tp-route-dash,
+  .tp-float {
+    animation: none;
   }
 }

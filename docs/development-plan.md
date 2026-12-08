@@ -1,4 +1,4 @@
-# Development Plan — TripPivot SmartRoute
+# Development Plan — Yatra
 
 ## Current Workspace State
 - `packages/shared/` — Created with canonical TypeScript types and Zod validation schemas (`TransportOption`, `Trip`, `ItineraryItem`, `Disruption`, `RecoveryPlan`, `Expense`).

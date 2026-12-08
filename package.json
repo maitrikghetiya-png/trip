@@ -2,7 +2,7 @@
   "name": "trippivot-smartroute",
   "version": "1.0.0",
   "private": true,
-  "description": "TripPivot SmartRoute — AI-powered multi-modal travel planning and SmartRoute disruption recovery with NitroStack MCP",
+  "description": "Yatra — AI-powered multi-modal travel planning and SmartRoute disruption recovery with NitroStack MCP",
   "workspaces": [
     "apps/*",
     "packages/*"

@@ -25,7 +25,7 @@ const EXPECTED_TOOLS = [
   'calculate_budget_impact',
 ];
 
-describe('TripPivot Official NitroStack MCP Server', () => {
+describe('Yatra Official NitroStack MCP Server', () => {
   let server: NitroStackServer;
   let logger: MockLogger;
 

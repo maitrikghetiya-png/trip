@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "TripPivot SmartRoute MCP server for multi-modal trip planning and disruption recovery",
+  "description": "Yatra MCP server for multi-modal trip planning and disruption recovery",
   "scripts": {
     "dev": "nitrostack-cli dev",
     "build": "nitrostack-cli build",

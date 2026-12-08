@@ -560,7 +560,7 @@ export class RecoveryEngine {
       plan,
       trip: savedTrip,
       demoDisclaimer:
-        'DEMO DATA: Itinerary updated in TripPivot demo workspace only. No real carrier booking was cancelled or charged.',
+        'DEMO DATA: Itinerary updated in Yatra demo workspace only. No real carrier booking was cancelled or charged.',
     };
   }
 

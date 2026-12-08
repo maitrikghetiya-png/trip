@@ -101,3 +101,59 @@ describe('City resolution — free-text rejection (Home + SmartRoute search)', (
     }
   });
 });
+
+/**
+ * Route coverage for ARBITRARY Indian city pairs. These are additional TEST
+ * CASES (the original audit only sampled 5 routes) — they are NOT a supported
+ * route allow-list. Production search has no hardcoded route list, so any valid
+ * dataset city pair can be attempted from the Home page and SmartRoute.
+ */
+const ADDITIONAL_TEST_ROUTES: Array<[string, string]> = [
+  ['Jaipur', 'Varanasi'],
+  ['Indore', 'Nagpur'],
+  ['Lucknow', 'Dehradun'],
+  ['Guwahati', 'Shillong'],
+  ['Bhubaneswar', 'Visakhapatnam'],
+  ['Patna', 'Ranchi'],
+  ['Amritsar', 'Shimla'],
+  ['Mysuru', 'Tirupati'],
+];
+
+describe('Route coverage — arbitrary Indian city pairs (Home + SmartRoute)', () => {
+  it('resolves every additional route pair to real Indian cities', () => {
+    for (const [from, to] of ADDITIONAL_TEST_ROUTES) {
+      const origin = findCityByName(from);
+      const dest = findCityByName(to);
+      expect(origin, `origin ${from}`).toBeDefined();
+      expect(dest, `destination ${to}`).toBeDefined();
+      expect(origin?.country).toBe('India');
+      expect(dest?.country).toBe('India');
+      expect(origin?.state).toBeTruthy();
+      expect(dest?.state).toBeTruthy();
+    }
+  });
+
+  it('exposes per-provider identifiers for the additional route cities (never fabricated)', () => {
+    // Flights (IATA) + trains (station code) resolved for the same city.
+    expect(findCityByName('Jaipur')?.iata).toBe('JAI');
+    expect(findCityByName('Varanasi')?.iata).toBe('VNS');
+    expect(findCityByName('Varanasi')?.railwayCode).toBe('BSB');
+    expect(findCityByName('Amritsar')?.iata).toBe('ATQ');
+    // Cities without a verified airport honestly expose no IATA code (flight search
+    // is unavailable for them rather than being sent a made-up code).
+    expect(findCityByName('Shimla')?.iata).toBeUndefined();
+    expect(findCityByName('Shimla')?.railwayCode).toBe('SML');
+    // Cities without a verified station honestly expose no railway code.
+    expect(findCityByName('Shillong')?.iata).toBe('SHL');
+    expect(findCityByName('Shillong')?.railwayCode).toBeUndefined();
+  });
+
+  it('suggests and resolves any additional route city — no fixed route list blocks it', () => {
+    for (const [from, to] of ADDITIONAL_TEST_ROUTES) {
+      const originName = findCityByName(from)?.name;
+      const destName = findCityByName(to)?.name;
+      expect(searchIndianCities(from).map((c) => c.name)).toContain(originName);
+      expect(searchIndianCities(to).map((c) => c.name)).toContain(destName);
+    }
+  });
+});

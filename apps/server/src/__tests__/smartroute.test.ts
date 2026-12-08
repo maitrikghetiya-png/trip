@@ -3,7 +3,7 @@ import { createServices } from '../mcp/container.js';
 import { buildNitroStackRuntime } from '../mcp/app.js';
 import { AssistantService } from '../services/AssistantService.js';
 
-describe('TripPivot SmartRoute & NitroStack MCP', () => {
+describe('Yatra SmartRoute & NitroStack MCP', () => {
   let services: ReturnType<typeof createServices>;
   let mcp: ReturnType<typeof buildNitroStackRuntime>;
   let assistant: AssistantService;

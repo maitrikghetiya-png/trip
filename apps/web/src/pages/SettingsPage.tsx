@@ -51,8 +51,8 @@ export function SettingsPage() {
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-2xl font-bold text-white">Settings</h2>
-          <p className="text-sm text-slate-400">
+          <h2 className="text-2xl font-bold text-[#14213D]">Settings</h2>
+          <p className="text-sm text-[#64748B]">
             Manage your traveler profile, currency, routing preferences, and alert rules.
           </p>
         </div>
@@ -61,25 +61,25 @@ export function SettingsPage() {
 
       {saved && (
         <Alert tone="success" title="Settings Saved">
-          Your TripPivot SmartRoute preferences have been updated.
+          Your Yatra preferences have been updated.
         </Alert>
       )}
 
       <form onSubmit={handleSave} className="space-y-5">
         <Card className="space-y-4">
-          <h3 className="text-base font-semibold text-white flex items-center gap-2">
-            <User className="h-4 w-4 text-indigo-400" /> Profile
+          <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
+            <User className="h-4 w-4 text-indigo-600" /> Profile
           </h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Full Name</label>
+              <label className="block text-xs text-[#64748B] mb-1">Full Name</label>
               <Input
                 value={settings.name}
                 onChange={(e) => setSettings({ ...settings, name: e.target.value })}
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Email</label>
+              <label className="block text-xs text-[#64748B] mb-1">Email</label>
               <Input
                 type="email"
                 value={settings.email}
@@ -88,7 +88,7 @@ export function SettingsPage() {
             </div>
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Home Airport / Rail Hub</label>
+            <label className="block text-xs text-[#64748B] mb-1">Home Airport / Rail Hub</label>
             <Input
               value={settings.homeHub}
               onChange={(e) => setSettings({ ...settings, homeHub: e.target.value })}
@@ -97,12 +97,12 @@ export function SettingsPage() {
         </Card>
 
         <Card className="space-y-4">
-          <h3 className="text-base font-semibold text-white flex items-center gap-2">
-            <Globe className="h-4 w-4 text-cyan-400" /> Currency & Travel Preferences
+          <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
+            <Globe className="h-4 w-4 text-cyan-600" /> Currency & Travel Preferences
           </h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Display Currency</label>
+              <label className="block text-xs text-[#64748B] mb-1">Display Currency</label>
               <Select
                 value={settings.currency}
                 onChange={(e) =>
@@ -116,7 +116,7 @@ export function SettingsPage() {
               </Select>
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Default Transport Mode</label>
+              <label className="block text-xs text-[#64748B] mb-1">Default Transport Mode</label>
               <Select
                 value={settings.preferredMode}
                 onChange={(e) =>
@@ -134,35 +134,35 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <label className="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer pt-1">
+          <label className="flex items-center gap-2.5 text-sm text-[#14213D] cursor-pointer pt-1">
             <input
               type="checkbox"
               checked={settings.ecoPriority}
               onChange={(e) => setSettings({ ...settings, ecoPriority: e.target.checked })}
-              className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-indigo-600"
+              className="h-4 w-4 rounded border-[#E2E8F0] bg-white text-indigo-600"
             />
-            <Sliders className="h-4 w-4 text-emerald-400" />
+            <Sliders className="h-4 w-4 text-green-600" />
             Prioritize lower CO2 rail alternatives in SmartRoute Recovery
           </label>
         </Card>
 
         <Card className="space-y-3">
-          <h3 className="text-base font-semibold text-white flex items-center gap-2">
-            <Bell className="h-4 w-4 text-amber-400" /> Notifications
+          <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
+            <Bell className="h-4 w-4 text-amber-600" /> Notifications
           </h3>
           {[
             ['notifyDisruptions', 'Disruption & missed-connection alerts'],
             ['notifyBudgetAlerts', 'Budget threshold & recovery cost impact alerts'],
             ['notifyGroupVotes', 'Group trip votes and comment notifications'],
           ].map(([key, label]) => (
-            <label key={key} className="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+            <label key={key} className="flex items-center gap-2.5 text-sm text-[#14213D] cursor-pointer">
               <input
                 type="checkbox"
                 checked={Boolean(settings[key as keyof UserSettings])}
                 onChange={(e) =>
                   setSettings({ ...settings, [key]: e.target.checked })
                 }
-                className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-indigo-600"
+                className="h-4 w-4 rounded border-[#E2E8F0] bg-white text-indigo-600"
               />
               {label}
             </label>

@@ -1,6 +1,8 @@
-import 'dotenv/config';
+import { loadEnv } from '../config/env.js';
 import { createServices } from './container.js';
 import { buildNitroStackRuntime } from './app.js';
+
+loadEnv();
 
 async function main() {
   const services = createServices();

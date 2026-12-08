@@ -84,11 +84,11 @@ export function CreateTripPage({
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Compass className="h-6 w-6 text-indigo-400" />
+          <h2 className="text-2xl font-bold text-[#14213D] flex items-center gap-2">
+            <Compass className="h-6 w-6 text-indigo-600" />
             Create New Trip
           </h2>
-          <p className="text-sm text-slate-400 mt-0.5">
+          <p className="text-sm text-[#64748B] mt-0.5">
             Plan a multi-modal journey with built-in SmartRoute disruption protection.
           </p>
         </div>
@@ -100,7 +100,7 @@ export function CreateTripPage({
       <Card className="p-6">
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#64748B] mb-1.5">
               Trip Name (optional)
             </label>
             <Input
@@ -125,7 +125,7 @@ export function CreateTripPage({
                 placeholder="Search a city (e.g. Bengaluru)"
               />
               {originCity && (
-                <p className="mt-1 text-[11px] text-emerald-400">
+                <p className="mt-1 text-[11px] text-green-600">
                   Selected: {originCity.displayName}
                   {formatCityIdentifiers(originCity) ? ` · ${formatCityIdentifiers(originCity)}` : ''}
                 </p>
@@ -145,7 +145,7 @@ export function CreateTripPage({
                 placeholder="Search a city (e.g. Goa)"
               />
               {destinationCity && (
-                <p className="mt-1 text-[11px] text-emerald-400">
+                <p className="mt-1 text-[11px] text-green-600">
                   Selected: {destinationCity.displayName}
                   {formatCityIdentifiers(destinationCity)
                     ? ` · ${formatCityIdentifiers(destinationCity)}`
@@ -157,8 +157,8 @@ export function CreateTripPage({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-indigo-400" /> Departure Date
+              <label className="block text-xs font-medium text-[#64748B] mb-1.5 flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-indigo-600" /> Departure Date
               </label>
               <Input
                 type="date"
@@ -168,8 +168,8 @@ export function CreateTripPage({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-indigo-400" /> Return Date
+              <label className="block text-xs font-medium text-[#64748B] mb-1.5 flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-indigo-600" /> Return Date
               </label>
               <Input
                 type="date"
@@ -182,8 +182,8 @@ export function CreateTripPage({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-indigo-400" /> Number of Travelers
+              <label className="block text-xs font-medium text-[#64748B] mb-1.5 flex items-center gap-1.5">
+                <Users className="h-3.5 w-3.5 text-indigo-600" /> Number of Travelers
               </label>
               <Input
                 type="number"
@@ -195,8 +195,8 @@ export function CreateTripPage({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center gap-1.5">
-                <DollarSign className="h-3.5 w-3.5 text-emerald-400" /> Budget Preference (USD)
+              <label className="block text-xs font-medium text-[#64748B] mb-1.5 flex items-center gap-1.5">
+                <DollarSign className="h-3.5 w-3.5 text-green-600" /> Budget Preference (USD)
               </label>
               <Input
                 type="number"
@@ -209,7 +209,7 @@ export function CreateTripPage({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-2">
+            <label className="block text-xs font-medium text-[#64748B] mb-2">
               Transport Preferences
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -222,8 +222,8 @@ export function CreateTripPage({
                     onClick={() => toggleMode(mode)}
                     className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium capitalize transition cursor-pointer ${
                       active
-                        ? 'border-indigo-500 bg-indigo-600/20 text-white'
-                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700'
+                        ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
+                        : 'border-[#E2E8F0] bg-slate-50 text-[#64748B] hover:border-slate-300'
                     }`}
                   >
                     <ModeIcon mode={mode} className="h-4 w-4" />
@@ -234,7 +234,7 @@ export function CreateTripPage({
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E2E8F0]">
             <Button type="button" variant="ghost" onClick={onCancel}>
               Cancel
             </Button>

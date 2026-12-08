@@ -1,4 +1,4 @@
-# TripPivot SmartRoute — Deployment Guide
+# Yatra — Deployment Guide
 
 This guide covers production builds, database setup, health checks, and deploying both the **React frontend** and the **NitroStack MCP server**.
 

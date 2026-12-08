@@ -39,7 +39,7 @@ export function AssistantPage({
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'Hi! I am the TripPivot SmartRoute AI Assistant powered by NitroStack MCP. Ask me to compare multi-modal routes, analyze a disruption, or check your trip budget.',
+      text: 'Hi! I am the Yatra AI Assistant powered by NitroStack MCP. Ask me to compare multi-modal routes, analyze a disruption, or check your trip budget.',
     },
   ]);
   const [input, setInput] = useState('');
@@ -123,10 +123,10 @@ export function AssistantPage({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Bot className="h-5 w-5 text-indigo-400" /> AI Travel Assistant
+          <h2 className="text-xl font-bold text-[#14213D] flex items-center gap-2">
+            <Bot className="h-5 w-5 text-indigo-600" /> AI Travel Assistant
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#64748B]">
             Executes live NitroStack MCP tools and renders interactive MCP widgets inline.
           </p>
         </div>
@@ -139,7 +139,7 @@ export function AssistantPage({
             key={qp}
             type="button"
             onClick={() => sendPrompt(qp)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-950/30 px-3 py-1.5 text-xs text-indigo-200 hover:bg-indigo-900/40 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs text-indigo-600 hover:bg-indigo-100 cursor-pointer"
           >
             <Sparkles className="h-3 w-3" /> {qp}
           </button>
@@ -157,16 +157,16 @@ export function AssistantPage({
             <div
               className={`max-w-3xl rounded-2xl px-4 py-3 text-sm ${
                 m.role === 'user'
-                  ? 'bg-indigo-600 text-white'
-                  : 'border border-slate-800 bg-slate-950/70 text-slate-200'
+                  ? 'bg-indigo-50 text-[#14213D]'
+                  : 'border border-[#E2E8F0] bg-slate-50 text-[#14213D]'
               }`}
             >
               <div className="whitespace-pre-line">{m.text}</div>
 
               {m.reply && m.reply.toolCalls.length > 0 && (
-                <div className="mt-3 pt-3 border-t border-slate-800/80 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                    <span className="font-semibold uppercase tracking-wider text-indigo-300">
+                <div className="mt-3 pt-3 border-t border-[#E2E8F0] space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                    <span className="font-semibold uppercase tracking-wider text-indigo-600">
                       MCP Tool Activity ({m.reply.toolCalls.length} sequential calls)
                     </span>
                     {m.reply.discoveredToolsCount && (
@@ -177,21 +177,21 @@ export function AssistantPage({
                     {m.reply.toolCalls.map((tc, i) => (
                       <div
                         key={i}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-slate-50 px-2.5 py-1.5 text-xs"
                       >
                         <div className="flex items-center gap-2">
-                          <Cpu className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-                          <span className="font-mono font-semibold text-indigo-200">
+                          <Cpu className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
+                          <span className="font-mono font-semibold text-indigo-600">
                             {tc.toolName}
                           </span>
                           <Badge tone={tc.status === 'error' ? 'rose' : 'emerald'}>
                             {tc.status ?? 'success'}
                           </Badge>
                         </div>
-                        <span className="text-slate-300 text-[11px] flex-1 min-w-[180px]">
+                        <span className="text-[#64748B] text-[11px] flex-1 min-w-[180px]">
                           {tc.summary}
                         </span>
-                        <span className="text-slate-500 font-mono text-[11px]">
+                        <span className="text-[#94A3B8] font-mono text-[11px]">
                           {tc.durationMs}ms
                         </span>
                       </div>
@@ -219,7 +219,7 @@ export function AssistantPage({
         ))}
 
         {loading && (
-          <div className="text-xs text-indigo-300 animate-pulse">
+          <div className="text-xs text-indigo-600 animate-pulse">
             Invoking NitroStack MCP tools...
           </div>
         )}
@@ -235,7 +235,7 @@ export function AssistantPage({
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask TripPivot SmartRoute (e.g. 'My flight was cancelled, find a train alternative')..."
+          placeholder="Ask Yatra (e.g. 'My flight was cancelled, find a train alternative')..."
         />
         <Button type="submit" disabled={loading || !input.trim()}>
           <Send className="h-4 w-4" /> Send

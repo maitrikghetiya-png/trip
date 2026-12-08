@@ -1,4 +1,4 @@
-# Database Schema — TripPivot SmartRoute
+# Database Schema — Yatra
 
 ## Storage Strategy
 - **Primary**: PostgreSQL 16+ (`pg` driver) configured via `DATABASE_URL`.

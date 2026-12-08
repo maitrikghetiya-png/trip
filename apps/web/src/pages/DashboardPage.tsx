@@ -45,7 +45,7 @@ export function DashboardPage({
   return (
     <div className="space-y-6">
       {/* Hero Banner */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0B1226] p-6 sm:p-7">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
@@ -54,11 +54,11 @@ export function DashboardPage({
                 Storage: {storageStatus.backend}
               </Badge>
             </div>
-            <h2 className="text-2xl font-bold text-white">
+            <h2 className="text-2xl font-bold text-[#14213D]">
               When one route fails, find another way.
             </h2>
-            <p className="text-sm text-slate-300">
-              TripPivot SmartRoute monitors multi-modal journeys across flights, trains, and buses.
+            <p className="text-sm text-[#64748B]">
+              Yatra monitors multi-modal journeys across flights, trains, and buses.
               Simulate a disruption or ask the AI Travel Assistant to generate an approval-gated recovery plan.
             </p>
           </div>
@@ -103,36 +103,36 @@ export function DashboardPage({
       {/* KPI Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
-          <div className="flex items-center justify-between text-slate-400 text-xs">
+          <div className="flex items-center justify-between text-[#64748B] text-xs">
             <span>Upcoming Trips</span>
-            <Compass className="h-4 w-4 text-indigo-400" />
+            <Compass className="h-4 w-4 text-indigo-600" />
           </div>
-          <div className="text-2xl font-bold text-white mt-2">{trips.length}</div>
-          <div className="text-xs text-slate-400 mt-1">{totalSegments} multi-modal segments</div>
+          <div className="text-2xl font-bold text-[#14213D] mt-2">{trips.length}</div>
+          <div className="text-xs text-[#64748B] mt-1">{totalSegments} multi-modal segments</div>
         </Card>
         <Card>
-          <div className="flex items-center justify-between text-slate-400 text-xs">
+          <div className="flex items-center justify-between text-[#64748B] text-xs">
             <span>Active Disruptions</span>
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
+            <AlertTriangle className="h-4 w-4 text-amber-600" />
           </div>
-          <div className="text-2xl font-bold text-white mt-2">{disruptedTrips.length}</div>
-          <div className="text-xs text-slate-400 mt-1">Real-time impact tracking</div>
+          <div className="text-2xl font-bold text-[#14213D] mt-2">{disruptedTrips.length}</div>
+          <div className="text-xs text-[#64748B] mt-1">Real-time impact tracking</div>
         </Card>
         <Card>
-          <div className="flex items-center justify-between text-slate-400 text-xs">
+          <div className="flex items-center justify-between text-[#64748B] text-xs">
             <span>Budget Summary</span>
-            <DollarSign className="h-4 w-4 text-emerald-400" />
+            <DollarSign className="h-4 w-4 text-green-600" />
           </div>
-          <div className="text-2xl font-bold text-white mt-2">${totalBudget.toLocaleString()}</div>
-          <div className="text-xs text-slate-400 mt-1">${plannedTransport} planned transport</div>
+          <div className="text-2xl font-bold text-[#14213D] mt-2">${totalBudget.toLocaleString()}</div>
+          <div className="text-xs text-[#64748B] mt-1">${plannedTransport} planned transport</div>
         </Card>
         <Card>
-          <div className="flex items-center justify-between text-slate-400 text-xs">
+          <div className="flex items-center justify-between text-[#64748B] text-xs">
             <span>MCP Tool Activity</span>
-            <Cpu className="h-4 w-4 text-cyan-400" />
+            <Cpu className="h-4 w-4 text-cyan-600" />
           </div>
-          <div className="text-2xl font-bold text-white mt-2">{mcpLogs.length}</div>
-          <div className="text-xs text-slate-400 mt-1">NitroStack MCP calls</div>
+          <div className="text-2xl font-bold text-[#14213D] mt-2">{mcpLogs.length}</div>
+          <div className="text-xs text-[#64748B] mt-1">NitroStack MCP calls</div>
         </Card>
       </div>
 
@@ -140,8 +140,8 @@ export function DashboardPage({
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-white flex items-center gap-2">
-              <Route className="h-4 w-4 text-indigo-400" />
+            <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
+              <Route className="h-4 w-4 text-indigo-600" />
               Upcoming Trips & Status
             </h3>
             <Button size="sm" variant="outline" onClick={() => onNavigate('trips')}>
@@ -156,14 +156,14 @@ export function DashboardPage({
                 onClick={() => onSelectTrip(trip.id)}
                 className={`rounded-xl border p-4 transition cursor-pointer ${
                   activeTrip?.id === trip.id
-                    ? 'border-indigo-500/60 bg-indigo-950/20'
-                    : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+                    ? 'border-indigo-200 bg-indigo-50'
+                    : 'border-[#E2E8F0] bg-slate-50 hover:border-slate-300'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-white">{trip.title}</span>
+                      <span className="font-semibold text-[#14213D]">{trip.title}</span>
                       <Badge
                         tone={
                           trip.status === 'disrupted'
@@ -177,7 +177,7 @@ export function DashboardPage({
                       </Badge>
                       {trip.isDemo && <Badge tone="amber">DEMO</Badge>}
                     </div>
-                    <div className="text-xs text-slate-400 mt-1">
+                    <div className="text-xs text-[#64748B] mt-1">
                       {trip.origin} → {trip.destination} · {trip.startDate} to {trip.endDate} · Budget $
                       {trip.budgetUsd}
                     </div>
@@ -188,7 +188,7 @@ export function DashboardPage({
                       <span
                         key={s.id}
                         title={`${s.carrierCode}: ${s.origin} → ${s.destination}`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-800 text-slate-200 border border-slate-700"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-50 text-[#14213D] border border-[#E2E8F0]"
                       >
                         <ModeIcon mode={s.mode} className="h-3.5 w-3.5" />
                       </span>
@@ -202,14 +202,14 @@ export function DashboardPage({
 
         <Card className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-white flex items-center gap-2">
-              <Activity className="h-4 w-4 text-cyan-400" />
+            <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
+              <Activity className="h-4 w-4 text-cyan-600" />
               Recent Activity
             </h3>
             <Badge tone="cyan">Live MCP</Badge>
           </div>
           {mcpLogs.length === 0 ? (
-            <div className="text-xs text-slate-400 py-6 text-center">
+            <div className="text-xs text-[#64748B] py-6 text-center">
               Trigger a search, recovery plan, or assistant query to see live NitroStack MCP tool activity.
             </div>
           ) : (
@@ -217,11 +217,11 @@ export function DashboardPage({
               {mcpLogs.slice(0, 10).map((log) => (
                 <div
                   key={log.id}
-                  className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 text-xs"
+                  className="rounded-lg border border-[#E2E8F0] bg-slate-50 p-2.5 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono font-semibold text-indigo-300">{log.toolName}</span>
-                    <span className="text-slate-500">{log.durationMs}ms</span>
+                    <span className="font-mono font-semibold text-indigo-600">{log.toolName}</span>
+                    <span className="text-[#94A3B8]">{log.durationMs}ms</span>
                   </div>
                   <div className="flex items-center gap-2 mt-1">
                     <Badge tone={log.status === 'success' ? 'emerald' : 'rose'}>
@@ -233,8 +233,8 @@ export function DashboardPage({
               ))}
             </div>
           )}
-          <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 text-[11px] text-slate-400 flex items-start gap-2">
-            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+          <div className="rounded-lg border border-[#E2E8F0] bg-slate-50 p-3 text-[11px] text-[#64748B] flex items-start gap-2">
+            <ShieldCheck className="h-4 w-4 text-green-600 shrink-0 mt-0.5" />
             <span>All bookings and itinerary changes require explicit user approval.</span>
           </div>
         </Card>

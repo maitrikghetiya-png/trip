@@ -107,7 +107,7 @@ export function RecoveryPage({
 
   if (!activeTrip) {
     return (
-      <Card className="text-center py-10 text-slate-400">
+      <Card className="text-center py-10 text-[#64748B]">
         Select or create a trip first to use SmartRoute Disruption Recovery.
       </Card>
     );
@@ -117,8 +117,8 @@ export function RecoveryPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-white">SmartRoute Recovery Center</h2>
-          <p className="text-xs text-slate-400">
+          <h2 className="text-2xl font-bold text-[#14213D]">SmartRoute Recovery Center</h2>
+          <p className="text-xs text-[#64748B]">
             Executes real NitroStack MCP tools to analyze impact, build the Trip Impact Graph, and propose recovery routes.
           </p>
         </div>
@@ -131,7 +131,7 @@ export function RecoveryPage({
         <form onSubmit={handleAnalyzeAndRecover} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Affected Segment</label>
+              <label className="block text-xs text-[#64748B] mb-1">Affected Segment</label>
               <Select
                 value={selectedSegId}
                 onChange={(e) => setSegmentId(e.target.value)}
@@ -145,7 +145,7 @@ export function RecoveryPage({
               </Select>
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Disruption Type</label>
+              <label className="block text-xs text-[#64748B] mb-1">Disruption Type</label>
               <Select
                 value={disruptionType}
                 onChange={(e) => setDisruptionType(e.target.value as DisruptionType)}
@@ -158,7 +158,7 @@ export function RecoveryPage({
               </Select>
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Delay (minutes)</label>
+              <label className="block text-xs text-[#64748B] mb-1">Delay (minutes)</label>
               <Input
                 type="number"
                 value={delayMinutes}
@@ -169,7 +169,7 @@ export function RecoveryPage({
 
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex-1 min-w-[240px]">
-              <label className="block text-xs text-slate-400 mb-1">Disruption Reason</label>
+              <label className="block text-xs text-[#64748B] mb-1">Disruption Reason</label>
               <Input value={reason} onChange={(e) => setReason(e.target.value)} required />
             </div>
             <Button type="submit" variant="danger" disabled={loading || !selectedSegId}>
@@ -192,7 +192,7 @@ export function RecoveryPage({
 
       {mcpToolCalls.length > 0 && (
         <Card className="space-y-2">
-          <div className="text-xs font-semibold uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
+          <div className="text-xs font-semibold uppercase tracking-wider text-indigo-600 flex items-center gap-1.5">
             <Cpu className="h-3.5 w-3.5" /> Live NitroStack MCP Tool Sequence ({mcpToolCalls.length} calls)
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -220,7 +220,7 @@ export function RecoveryPage({
           approving={approving}
         />
       ) : (
-        <Card className="text-center py-10 text-sm text-slate-400">
+        <Card className="text-center py-10 text-sm text-[#64748B]">
           Select a segment and click <strong>Analyze Impact & Generate Recovery</strong> to launch
           the full SmartRoute Recovery workflow.
         </Card>

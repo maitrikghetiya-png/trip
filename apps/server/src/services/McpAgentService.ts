@@ -423,7 +423,7 @@ export class McpAgentService {
       );
 
       const message =
-        `I connected to the **TripPivot NitroStack MCP Server** (${discovered.length} tools discovered) and ran a full multi-modal recovery analysis for **${tripOrigin} → ${tripDest}** (DEMO DATA):\n\n` +
+        `I connected to the **Yatra NitroStack MCP Server** (${discovered.length} tools discovered) and ran a full multi-modal recovery analysis for **${tripOrigin} → ${tripDest}** (DEMO DATA):\n\n` +
         `• **Impact Analysis:** ${impactRes.data?.summary ?? 'Disruption analyzed.'}\n` +
         (best
           ? `• **Recommended Recovery:** ${best.label} — **$${best.totalNewCostUsd}** (${best.totalNewDurationMinutes}m)\n`
@@ -571,7 +571,7 @@ export class McpAgentService {
 
     return {
       message:
-        `Connected to **TripPivot NitroStack MCP** (${discovered.length} tools discovered). ` +
+        `Connected to **Yatra NitroStack MCP** (${discovered.length} tools discovered). ` +
         `Try asking: *"My flight to Goa is cancelled. Find another way to reach Goa."*`,
       discoveredToolsCount: discovered.length,
       toolCalls,

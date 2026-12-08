@@ -99,7 +99,7 @@ export class GeminiAssistantService {
       : 'No active trip selected.';
 
     const systemInstruction =
-      `You are the TripPivot SmartRoute AI Travel Assistant ("When one route fails, find another way.").\n` +
+      `You are the Yatra AI Travel Assistant ("When one route fails, find another way.").\n` +
       `Active Trip Context: ${tripContextText}\n\n` +
       `Rules:\n` +
       `1. Use the NitroStack MCP tools whenever searching flights/trains/buses, comparing transport options, checking disruptions, calculating trip impact, rebuilding itineraries, or checking budgets.\n` +

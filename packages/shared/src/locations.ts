@@ -1,5 +1,5 @@
 /**
- * Authoritative TripPivot Indian city/town location dataset.
+ * Authoritative Yatra Indian city/town location dataset.
  *
  * SOURCE & LICENSING
  * ------------------
@@ -223,7 +223,7 @@ const RAW_LOCATIONS: RawLocation[] = [
   { name: 'Kozhikode', state: 'Kerala', airports: ['CCJ'], railways: ['CLT'], aliases: ['Calicut'], lat: 11.25, lng: 75.78 },
   { name: 'Thrissur', state: 'Kerala', railways: ['TCR'], aliases: ['Trichur'], lat: 10.53, lng: 76.21 },
   { name: 'Kollam', state: 'Kerala', railways: ['QLN'], aliases: ['Quilon'], lat: 8.89, lng: 76.61 },
-  { name: 'Kannur', state: 'Kerala', airports: ['CAN'], railways: ['CAN', 'CLT'], lat: 11.87, lng: 75.37 },
+  { name: 'Kannur', state: 'Kerala', airports: ['CAN'], railways: ['CAN'], lat: 11.87, lng: 75.37 },
   { name: 'Kottayam', state: 'Kerala', railways: ['KTYM'], lat: 9.59, lng: 76.52 },
   { name: 'Alappuzha', state: 'Kerala', railways: ['ALLP'], aliases: ['Alleppey'], lat: 9.49, lng: 76.34 },
   { name: 'Palakkad', state: 'Kerala', railways: ['PGT'], aliases: ['Palghat'], lat: 10.78, lng: 76.65 },
@@ -310,7 +310,7 @@ const RAW_LOCATIONS: RawLocation[] = [
   { name: 'Ludhiana', state: 'Punjab', airports: ['LUH'], railways: ['LDH'], lat: 30.90, lng: 75.86 },
   { name: 'Jalandhar', state: 'Punjab', railways: ['JUC', 'JRC'], aliases: ['Jullundur'], lat: 31.33, lng: 75.58 },
   { name: 'Patiala', state: 'Punjab', railways: ['PTA'], lat: 30.34, lng: 76.39 },
-  { name: 'Bathinda', state: 'Punjab', railways: ['BTI', 'BTI'], aliases: ['Bhatinda'], lat: 30.21, lng: 74.95 },
+  { name: 'Bathinda', state: 'Punjab', railways: ['BTI'], aliases: ['Bhatinda'], lat: 30.21, lng: 74.95 },
   { name: 'Mohali', state: 'Punjab', aliases: ['SAS Nagar'], lat: 30.70, lng: 76.72 },
   { name: 'Pathankot', state: 'Punjab', airports: ['IXP'], railways: ['PTK'], lat: 32.27, lng: 75.65 },
   { name: 'Hoshiarpur', state: 'Punjab', railways: ['HSX'], lat: 31.53, lng: 75.91 },
@@ -384,7 +384,7 @@ const RAW_LOCATIONS: RawLocation[] = [
   { name: 'Varanasi', state: 'Uttar Pradesh', airports: ['VNS'], railways: ['BSB', 'BCY'], aliases: ['Banaras', 'Kashi', 'Benares'], lat: 25.32, lng: 82.97 },
   { name: 'Agra', state: 'Uttar Pradesh', airports: ['AGR'], railways: ['AGC', 'AF'], lat: 27.18, lng: 78.01 },
   { name: 'Allahabad', state: 'Uttar Pradesh', airports: ['IXD'], railways: ['PRYJ', 'PBH'], aliases: ['Prayagraj'], lat: 25.44, lng: 81.85 },
-  { name: 'Ghaziabad', state: 'Uttar Pradesh', railways: ['GZB', 'GZB'], lat: 28.67, lng: 77.42 },
+  { name: 'Ghaziabad', state: 'Uttar Pradesh', railways: ['GZB'], lat: 28.67, lng: 77.42 },
   { name: 'Noida', state: 'Uttar Pradesh', railways: ['NDL'], aliases: ['Gautam Buddh Nagar'], lat: 28.57, lng: 77.32 },
   { name: 'Meerut', state: 'Uttar Pradesh', railways: ['MTC', 'MUT'], lat: 28.98, lng: 77.71 },
   { name: 'Bareilly', state: 'Uttar Pradesh', airports: ['BEK'], railways: ['BE'], lat: 28.37, lng: 79.43 },
@@ -418,7 +418,7 @@ const RAW_LOCATIONS: RawLocation[] = [
 
   // ===================== Uttarakhand =====================
   { name: 'Dehradun', state: 'Uttarakhand', airports: ['DED'], railways: ['DDN'], lat: 30.32, lng: 78.03 },
-  { name: 'Haridwar', state: 'Uttarakhand', railways: ['HW', 'HWH'], aliases: ['Haridwar Jn'], lat: 29.95, lng: 78.16 },
+  { name: 'Haridwar', state: 'Uttarakhand', railways: ['HW'], aliases: ['Haridwar Jn'], lat: 29.95, lng: 78.16 },
   { name: 'Rishikesh', state: 'Uttarakhand', railways: ['RKSH'], aliases: ['Rishikesh Jn'], lat: 30.09, lng: 78.27 },
   { name: 'Haldwani', state: 'Uttarakhand', railways: ['HDW', 'HLD'], lat: 29.22, lng: 79.52 },
   { name: 'Nainital', state: 'Uttarakhand', railways: ['KGM'], aliases: ['Kathgodam'], lat: 29.38, lng: 79.45 },
@@ -447,7 +447,7 @@ const RAW_LOCATIONS: RawLocation[] = [
   { name: 'Purulia', state: 'West Bengal', railways: ['PRR'], lat: 23.33, lng: 86.36 },
 
   // ===================== Union Territories =====================
-  { name: 'Chandigarh', state: 'Chandigarh', airports: ['IXC'], railways: ['CDG', 'CDG'], lat: 30.73, lng: 76.78 },
+  { name: 'Chandigarh', state: 'Chandigarh', airports: ['IXC'], railways: ['CDG'], lat: 30.73, lng: 76.78 },
   { name: 'Puducherry', state: 'Puducherry', airports: ['PNY'], railways: ['PDY'], aliases: ['Pondicherry'], lat: 11.93, lng: 79.83 },
   { name: 'Srinagar', state: 'Jammu and Kashmir', airports: ['SXR'], railways: ['SINA'], lat: 34.08, lng: 74.80 },
   { name: 'Jammu', state: 'Jammu and Kashmir', airports: ['IXJ'], railways: ['JAT'], lat: 32.73, lng: 74.86 },

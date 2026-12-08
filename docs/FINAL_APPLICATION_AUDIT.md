@@ -1,4 +1,4 @@
-# TripPivot SmartRoute — Final Application Audit
+# Yatra — Final Application Audit
 
 **Audit date:** 2026-12-08
 **Auditor:** Senior full-stack / QA automation / product review pass
@@ -11,7 +11,7 @@
 
 **Verdict: READY WITH LIMITATIONS.**
 
-TripPivot SmartRoute is genuinely demo-able. The core value proposition — multi-modal search on **real live providers** plus an **approval-gated SmartRoute recovery** flow driven by **real NitroStack MCP tool calls** — works end-to-end and was verified against live APIs during this audit. The new professional Home page is functional (not decorative): its search preview runs the real live comparison and every feature card navigates to a real page.
+Yatra is genuinely demo-able. The core value proposition — multi-modal search on **real live providers** plus an **approval-gated SmartRoute recovery** flow driven by **real NitroStack MCP tool calls** — works end-to-end and was verified against live APIs during this audit. The new professional Home page is functional (not decorative): its search preview runs the real live comparison and every feature card navigates to a real page.
 
 What was verified live during this audit:
 - Live transport search (flights/trains/buses) returned real results on all five audit routes.
@@ -192,7 +192,7 @@ No test used mock data to force a live test to pass. Live rows above were produc
 - **Two backend runtimes, two tool sets.** `apps/server` has its own in-process NitroStack runtime (e.g. `add_segment`, `search_transport`, `compare_routes`), while the **live** providers + recovery engine live in `apps/mcp-server` (e.g. `update_trip_itinerary`, `search_flights`, `search_trains`, `search_buses`, `compare_transport_options`, `rebuild_itinerary`). The server mirrors trips/itineraries into the live engine on a best-effort basis (mapped via `McpAgentService.callMcpTool`). A **demo/seed trip only recovers correctly when its segment ids match** the live engine's copy.
 - **Indicator-only labels on some recovery output.** `RecoveryEngine.rebuildItinerary` and `McpAgentService.runSmartRouteRecovery` hardcode `isDemo:true` / "(DEMO DATA)" strings in their summaries even when the underlying alternatives are live. Alternatives themselves are real; the labels are conservative.
 - **Indicative airfares.** SerpApi fares are estimates; Aviationstack provides no fares (`fareType: unavailable`).
-- **No external booking.** TripPivot links out (e.g. IRCTC) and does not complete bookings.
+- **No external booking.** Yatra links out (e.g. IRCTC) and does not complete bookings.
 - **Hotels & Activities not connected** — no providers; UI states this explicitly.
 - **Trip Documents are view-only** — no upload/download.
 - **Group Trip is demo-mode** — no real invitations or delivery.

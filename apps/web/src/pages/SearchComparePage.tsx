@@ -155,9 +155,9 @@ export function SearchComparePage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-bold text-white">Multi-Modal Search & Route Comparison</h2>
-          <p className="text-xs text-slate-400">
-            Powered by NitroStack MCP <code className="text-indigo-300">compare_routes</code> tool + interactive widget.
+          <h2 className="text-xl font-bold text-[#14213D]">Multi-Modal Search & Route Comparison</h2>
+          <p className="text-xs text-[#64748B]">
+            Powered by NitroStack MCP <code className="text-indigo-600">compare_routes</code> tool + interactive widget.
           </p>
         </div>
         <Badge tone={comparison ? (comparison.isDemo ? 'amber' : 'emerald') : 'indigo'}>
@@ -201,11 +201,11 @@ export function SearchComparePage({
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Travel Date</label>
+              <label className="block text-xs text-[#64748B] mb-1">Travel Date</label>
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Max Budget (USD)</label>
+              <label className="block text-xs text-[#64748B] mb-1">Max Budget (USD)</label>
               <Input
                 type="number"
                 placeholder="Optional"
@@ -217,7 +217,7 @@ export function SearchComparePage({
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-slate-400">Modes:</span>
+              <span className="text-xs text-[#64748B]">Modes:</span>
               {(['flight', 'train', 'bus', 'mixed'] as TransportMode[]).map((m) => (
                 <button
                   key={m}
@@ -225,8 +225,8 @@ export function SearchComparePage({
                   onClick={() => toggleMode(m)}
                   className={`rounded-lg px-3 py-1 text-xs font-medium capitalize border cursor-pointer ${
                     selectedModes.includes(m)
-                      ? 'border-indigo-500 bg-indigo-600/20 text-indigo-200'
-                      : 'border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200'
+                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                      : 'border-[#E2E8F0] bg-slate-50 text-[#64748B] hover:text-[#14213D]'
                   }`}
                 >
                   {m}
@@ -261,21 +261,21 @@ export function SearchComparePage({
       )}
 
       {!loading && !comparison && (
-        <Card className="text-center py-10 text-sm text-slate-400">
+        <Card className="text-center py-10 text-sm text-[#64748B]">
           Enter an origin and destination (e.g. <strong>Paris → Amsterdam</strong> or{' '}
           <strong>Bengaluru → Goa</strong>) and click <strong>Search & Compare Routes</strong>.
         </Card>
       )}
 
       {/* Passenger Train Reference Catalog (Separate from Live Providers) */}
-      <Card className="border-slate-800 space-y-4">
+      <Card className="border-[#E2E8F0] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-semibold text-white flex items-center gap-2">
-              <Train className="h-4 w-4 text-indigo-400" />
+            <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
+              <Train className="h-4 w-4 text-indigo-600" />
               Passenger Train Reference Catalog (etrain.info)
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-[#64748B] mt-0.5">
               Catalog discovery only — NOT live running status, schedules, fares, or seat availability.
             </p>
           </div>
@@ -286,7 +286,7 @@ export function SearchComparePage({
 
         <form onSubmit={handleCatalogLookup} className="flex flex-wrap gap-2 items-end">
           <div className="w-48">
-            <label className="block text-xs text-slate-400 mb-1">Train Number (optional)</label>
+            <label className="block text-xs text-[#64748B] mb-1">Train Number (optional)</label>
             <Input
               value={catalogTrainNo}
               onChange={(e) => setCatalogTrainNo(e.target.value)}
@@ -319,7 +319,7 @@ export function SearchComparePage({
           <div className="space-y-2">
             <Alert tone="info">{catalogRes.notice}</Alert>
             {catalogRes.matches.length === 0 ? (
-              <div className="text-xs text-slate-400 py-4 text-center">
+              <div className="text-xs text-[#64748B] py-4 text-center">
                 No catalog trains matched those station/number filters.
               </div>
             ) : (
@@ -327,16 +327,16 @@ export function SearchComparePage({
                 {catalogRes.matches.map((t) => (
                   <div
                     key={t.trainNumber}
-                    className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 flex items-center justify-between gap-2 text-xs"
+                    className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3 flex items-center justify-between gap-2 text-xs"
                   >
                     <div>
-                      <div className="font-semibold text-white">
+                      <div className="font-semibold text-[#14213D]">
                         {t.trainNumber} · {t.trainName}
                       </div>
-                      <div className="text-slate-400 mt-0.5">
+                      <div className="text-[#64748B] mt-0.5">
                         {t.startingStation} → {t.destinationStation}
                       </div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">
+                      <div className="text-[10px] text-[#94A3B8] mt-0.5">
                         Source: etrain.info · Collected {t.collectedAt}
                       </div>
                     </div>

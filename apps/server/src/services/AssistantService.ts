@@ -190,7 +190,7 @@ export class AssistantService {
 
     return {
       message:
-        `I am your TripPivot SmartRoute AI Assistant powered by NitroStack MCP. ` +
+        `I am your Yatra AI Assistant powered by NitroStack MCP. ` +
         `Try asking me:\n` +
         `- *"My Paris to Amsterdam flight was cancelled — find recovery routes"*\n` +
         `- *"Compare train, flight, and bus from Paris to Amsterdam"*\n` +

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "mcp": "tsx src/mcp/stdio.ts",
-    "build": "tsc -p tsconfig.json && mkdir -p dist/widgets/out && cp -r widgets/out/* dist/widgets/out/",
+    "build": "tsc -p tsconfig.json && mkdir -p dist/widgets/out dist/db && cp -r widgets/out/* dist/widgets/out/ && cp src/db/schema.sql dist/db/schema.sql",
     "start": "node dist/index.js",
     "test": "vitest run",
     "db:migrate": "tsx src/db/migrate.ts",

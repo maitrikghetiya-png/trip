@@ -121,7 +121,7 @@ export function CollaborationPage({
 
   const handleShareItinerary = async () => {
     if (!activeTrip) return;
-    const shareText = `TripPivot Shared Itinerary (DEMO MODE): ${activeTrip.title} (${activeTrip.origin} -> ${activeTrip.destination}, ${activeTrip.startDate} to ${activeTrip.endDate})`;
+    const shareText = `Yatra Shared Itinerary (DEMO MODE): ${activeTrip.title} (${activeTrip.origin} -> ${activeTrip.destination}, ${activeTrip.startDate} to ${activeTrip.endDate})`;
     try {
       await navigator.clipboard.writeText(shareText);
       setShareMsg('Copied demo shareable itinerary summary to clipboard.');
@@ -158,15 +158,15 @@ export function CollaborationPage({
   };
 
   if (!activeTrip) {
-    return <Card className="text-center py-10 text-slate-400">Select a trip to collaborate.</Card>;
+    return <Card className="text-center py-10 text-[#64748B]">Select a trip to collaborate.</Card>;
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-white">Group Trip Collaboration</h2>
-          <p className="text-xs text-slate-400">
+          <h2 className="text-2xl font-bold text-[#14213D]">Group Trip Collaboration</h2>
+          <p className="text-xs text-[#64748B]">
             Members, preferences, shared itinerary, alternative voting, and owner final approval for{' '}
             <strong>{activeTrip.title}</strong>.
           </p>
@@ -188,14 +188,14 @@ export function CollaborationPage({
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Members & Preferences */}
           <Card className="space-y-4">
-            <h3 className="text-base font-semibold text-white flex items-center gap-2">
-              <Users className="h-4 w-4 text-indigo-400" /> Members & Preferences ({collaborators.length})
+            <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
+              <Users className="h-4 w-4 text-indigo-600" /> Members & Preferences ({collaborators.length})
             </h3>
             <div className="space-y-2.5">
               {collaborators.map((c) => (
                 <div
                   key={c.id}
-                  className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 space-y-1.5"
+                  className="rounded-lg border border-[#E2E8F0] bg-slate-50 p-3 space-y-1.5"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -206,8 +206,8 @@ export function CollaborationPage({
                         {c.name.slice(0, 2).toUpperCase()}
                       </div>
                       <div>
-                        <div className="text-sm font-medium text-white">{c.name}</div>
-                        <div className="text-[11px] text-slate-400">{c.email}</div>
+                        <div className="text-sm font-medium text-[#14213D]">{c.name}</div>
+                        <div className="text-[11px] text-[#64748B]">{c.email}</div>
                       </div>
                     </div>
                     <Badge tone={c.role === 'organizer' ? 'indigo' : 'slate'}>
@@ -215,7 +215,7 @@ export function CollaborationPage({
                     </Badge>
                   </div>
                   {c.preferences && (
-                    <div className="text-[11px] text-cyan-200/90 bg-slate-900/90 rounded px-2 py-1 border border-slate-800">
+                    <div className="text-[11px] text-cyan-600 bg-slate-50 rounded px-2 py-1 border border-[#E2E8F0]">
                       Prefs: {c.preferences}
                     </div>
                   )}
@@ -223,8 +223,8 @@ export function CollaborationPage({
               ))}
             </div>
 
-            <form onSubmit={handleInvite} className="space-y-2.5 pt-3 border-t border-slate-800">
-              <div className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+            <form onSubmit={handleInvite} className="space-y-2.5 pt-3 border-t border-[#E2E8F0]">
+              <div className="text-xs font-semibold text-[#64748B] flex items-center gap-1.5">
                 <UserPlus className="h-3.5 w-3.5" /> Invite Member
               </div>
               <Input
@@ -262,24 +262,24 @@ export function CollaborationPage({
           {/* Shared Itinerary + Voting + Owner Approval */}
           <div className="lg:col-span-2 space-y-6">
             <Card className="space-y-3">
-              <h3 className="text-base font-semibold text-white flex items-center gap-2">
-                <Route className="h-4 w-4 text-indigo-400" /> Shared Itinerary
+              <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
+                <Route className="h-4 w-4 text-indigo-600" /> Shared Itinerary
               </h3>
               {activeTrip.segments.length === 0 ? (
-                <div className="text-xs text-slate-400 py-4">No itinerary legs yet.</div>
+                <div className="text-xs text-[#64748B] py-4">No itinerary legs yet.</div>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2">
                   {activeTrip.segments.map((seg) => (
                     <div
                       key={seg.id}
-                      className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 flex items-center gap-2.5"
+                      className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3 flex items-center gap-2.5"
                     >
-                      <ModeIcon mode={seg.mode} className="h-4 w-4 text-indigo-300 shrink-0" />
+                      <ModeIcon mode={seg.mode} className="h-4 w-4 text-indigo-600 shrink-0" />
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-white truncate">
+                        <div className="text-xs font-semibold text-[#14213D] truncate">
                           {seg.origin} → {seg.destination}
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[11px] text-[#64748B]">
                           {seg.carrierCode} · {seg.status.replace('_', ' ')}
                         </div>
                       </div>
@@ -291,11 +291,11 @@ export function CollaborationPage({
 
             <Card className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-base font-semibold text-white flex items-center gap-2">
-                  <ThumbsUp className="h-4 w-4 text-emerald-400" /> Alternative Transport & Activity Voting
+                <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
+                  <ThumbsUp className="h-4 w-4 text-green-600" /> Alternative Transport & Activity Voting
                 </h3>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-400">Acting as:</span>
+                  <span className="text-xs text-[#64748B]">Acting as:</span>
                   <Select
                     className="w-40"
                     value={activeVoter}
@@ -323,7 +323,7 @@ export function CollaborationPage({
               )}
 
               {voteOptions.length === 0 && !recoveryWidget ? (
-                <div className="text-xs text-slate-400 py-4">
+                <div className="text-xs text-[#64748B] py-4">
                   No voting options active for this trip yet.
                 </div>
               ) : (
@@ -335,8 +335,8 @@ export function CollaborationPage({
                         key={opt.id}
                         className={`rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 ${
                           isApproved
-                            ? 'border-emerald-500/50 bg-emerald-950/20'
-                            : 'border-slate-800 bg-slate-950/60'
+                            ? 'border-green-200 bg-green-50'
+                            : 'border-[#E2E8F0] bg-slate-50'
                         }`}
                       >
                         <div className="space-y-1">
@@ -344,11 +344,11 @@ export function CollaborationPage({
                             <Badge tone={opt.kind === 'transport' ? 'indigo' : 'cyan'}>
                               {opt.kind}
                             </Badge>
-                            <span className="text-sm font-medium text-white">{opt.title}</span>
+                            <span className="text-sm font-medium text-[#14213D]">{opt.title}</span>
                             {isApproved && <Badge tone="emerald">Owner Approved</Badge>}
                           </div>
-                          <div className="text-xs text-slate-400">{opt.detail}</div>
-                          <div className="text-[11px] text-slate-400">
+                          <div className="text-xs text-[#64748B]">{opt.detail}</div>
+                          <div className="text-[11px] text-[#64748B]">
                             Votes: <strong>{opt.votes}</strong> ({opt.voters.join(', ') || 'None'})
                           </div>
                         </div>
@@ -376,11 +376,11 @@ export function CollaborationPage({
                   {recoveryWidget?.options.map((opt) => (
                     <div
                       key={opt.id}
-                      className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 flex items-center justify-between gap-3"
+                      className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3 flex items-center justify-between gap-3"
                     >
                       <div>
-                        <div className="text-sm font-medium text-white">{opt.label}</div>
-                        <div className="text-xs text-slate-400">
+                        <div className="text-sm font-medium text-[#14213D]">{opt.label}</div>
+                        <div className="text-xs text-[#64748B]">
                           ${opt.totalNewCostUsd} · {opt.reliabilityScore}% reliable
                         </div>
                       </div>
@@ -398,12 +398,12 @@ export function CollaborationPage({
             </Card>
 
             <Card className="space-y-4">
-              <h3 className="text-base font-semibold text-white flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-cyan-400" /> Group Discussion
+              <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
+                <MessageSquare className="h-4 w-4 text-cyan-600" /> Group Discussion
               </h3>
 
               {comments.length === 0 ? (
-                <div className="text-sm text-slate-400 py-4 text-center">
+                <div className="text-sm text-[#64748B] py-4 text-center">
                   No comments yet. Start the discussion below.
                 </div>
               ) : (
@@ -411,15 +411,15 @@ export function CollaborationPage({
                   {comments.map((cmt) => (
                     <div
                       key={cmt.id}
-                      className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5"
+                      className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3.5"
                     >
                       <div className="flex items-center justify-between text-xs mb-1">
-                        <span className="font-semibold text-indigo-300">{cmt.authorName}</span>
-                        <span className="text-slate-500">
+                        <span className="font-semibold text-indigo-600">{cmt.authorName}</span>
+                        <span className="text-[#94A3B8]">
                           {new Date(cmt.createdAt).toLocaleString()}
                         </span>
                       </div>
-                      <p className="text-sm text-slate-200">{cmt.message}</p>
+                      <p className="text-sm text-[#14213D]">{cmt.message}</p>
                     </div>
                   ))}
                 </div>
@@ -427,7 +427,7 @@ export function CollaborationPage({
 
               <form
                 onSubmit={handleComment}
-                className="flex flex-wrap gap-2 pt-3 border-t border-slate-800"
+                className="flex flex-wrap gap-2 pt-3 border-t border-[#E2E8F0]"
               >
                 <Input
                   className="w-36"

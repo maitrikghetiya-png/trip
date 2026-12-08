@@ -3,7 +3,7 @@ import { TripPivotRepository } from '../db/repository.js';
 import { BudgetService } from '../services/BudgetService.js';
 import { CollaborationService } from '../services/CollaborationService.js';
 
-describe('TripPivot Budget & Group Trip Features', () => {
+describe('Yatra Budget & Group Trip Features', () => {
   let repo: TripPivotRepository;
   let budget: BudgetService;
   let collab: CollaborationService;
