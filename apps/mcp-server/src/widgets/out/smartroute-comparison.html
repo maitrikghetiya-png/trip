@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartRoute Comparison — TripPivot MCP Widget</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { font-family: system-ui, -apple-system, sans-serif; background: #070b19; color: #f1f5f9; margin: 0; padding: 16px; }
+      .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+      .badge-amber { background: #f59e0b22; color: #fbbf24; border: 1px solid #f59e0b44; }
+      .badge-indigo { background: #6366f122; color: #a5b4fc; border: 1px solid #6366f144; }
+      .filters { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+      .pill { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+      .pill.active { background: #4f46e5; color: #fff; border-color: #6366f1; }
+      .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .card.selected { border-color: #6366f1; background: #1e1b4b44; }
+      .meta { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+      .price { font-size: 18px; font-weight: 700; color: #34d399; text-align: right; }
+      .btn { background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 6px; }
+      .btn:hover { background: #4338ca; }
+      .status { font-size: 12px; color: #34d399; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div>
+        <strong style="font-size:15px;" id="route-title">SmartRoute Comparison</strong>
+        <div class="meta" id="route-subtitle">Loading multi-modal comparison...</div>
+      </div>
+      <div>
+        <span class="badge badge-indigo">MCP Widget</span>
+        <span class="badge badge-amber" id="demo-badge">DEMO DATA</span>
+      </div>
+    </div>
+
+    <div class="filters" id="mode-filters">
+      <button class="pill active" data-mode="all">All</button>
+      <button class="pill" data-mode="flight">Flight</button>
+      <button class="pill" data-mode="train">Train</button>
+      <button class="pill" data-mode="bus">Bus</button>
+      <button class="pill" data-mode="mixed">Mixed</button>
+    </div>
+
+    <div id="cards"></div>
+    <div class="status" id="action-status"></div>
+
+    <script>
+      let currentMode = 'all';
+      let selectedId = null;
+      let payload = null;
+
+      function callMcpTool(name, args) {
+        if (window.openai && typeof window.openai.callTool === 'function') {
+          return window.openai.callTool(name, args);
+        }
+        window.parent.postMessage({ jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name, arguments: args } }, '*');
+        return Promise.resolve({ dispatched: true });
+      }
+
+      function render() {
+        const container = document.getElementById('cards');
+        if (!payload || !Array.isArray(payload.entries)) {
+          container.innerHTML = '<div class="meta">Waiting for compare_transport_options output...</div>';
+          return;
+        }
+        document.getElementById('route-title').textContent = `${payload.origin} -> ${payload.destination} (${payload.date})`;
+        document.getElementById('route-subtitle').textContent = payload.demoNotice || 'Multi-modal route comparison';
+        document.getElementById('demo-badge').textContent = payload.isDemo ? 'DEMO DATA' : 'LIVE DATA';
+
+        const filtered = currentMode === 'all'
+          ? payload.entries
+          : payload.entries.filter((e) => e.mode === currentMode);
+
+        container.innerHTML = filtered.map((e) => `
+          <div class="card ${selectedId === e.optionId ? 'selected' : ''}">
+            <div>
+              <div style="font-weight:600;font-size:14px;">[${e.mode.toUpperCase()}] ${e.title}</div>
+              <div class="meta">
+                Duration: ${e.totalDurationMinutes}m · Transfers: ${e.transfers} · Dep: ${e.departureTime.slice(11,16)} -> Arr: ${e.arrivalTime.slice(11,16)}
+              </div>
+              <div class="meta">Source: ${e.source} · Freshness: ${e.dataFreshness.slice(0,19)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="price">$${e.totalPriceUsd}</div>
+              <button class="btn" onclick="selectRoute('${e.optionId}')">
+                ${selectedId === e.optionId ? 'Selected' : 'Select Route'}
+              </button>
+            </div>
+          </div>
+        `).join('') || '<div class="meta">No routes match this mode filter.</div>';
+      }
+
+      window.selectRoute = async function(optionId) {
+        selectedId = optionId;
+        const entry = payload.entries.find((e) => e.optionId === optionId);
+        render();
+        document.getElementById('action-status').textContent = `Selected "${entry?.title}" — dispatching selection to MCP host...`;
+        await callMcpTool('get_trip_itinerary', { tripId: 'trip-euro-summit' });
+      };
+
+      document.getElementById('mode-filters').addEventListener('click', (ev) => {
+        const btn = ev.target.closest('button[data-mode]');
+        if (!btn) return;
+        currentMode = btn.dataset.mode;
+        document.querySelectorAll('#mode-filters .pill').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
+
+      window.addEventListener('message', (event) => {
+        const msg = event.data;
+        if (msg && msg.method === 'ui/notifications/tool-result' && msg.params) {
+          payload = msg.params.structuredContent || msg.params;
+          render();
+        }
+      });
+
+      if (window.openai && window.openai.toolOutput) {
+        payload = window.openai.toolOutput;
+      }
+      render();
+    </script>
+  </body>
+</html>

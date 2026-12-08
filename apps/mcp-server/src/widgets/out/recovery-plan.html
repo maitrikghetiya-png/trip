@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Recovery Plan — TripPivot MCP Widget</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { font-family: system-ui, -apple-system, sans-serif; background: #070b19; color: #f1f5f9; margin: 0; padding: 16px; }
+      .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+      .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+      .badge-amber { background: #f59e0b22; color: #fbbf24; border: 1px solid #f59e0b44; }
+      .badge-rose { background: #f43f5e22; color: #fda4af; border: 1px solid #f43f5e44; }
+      .badge-emerald { background: #10b98122; color: #6ee7b7; border: 1px solid #10b98144; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+      .box { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; }
+      .item { font-size: 12px; padding: 6px 8px; background: #020617; border: 1px solid #1e293b; border-radius: 6px; margin-top: 6px; }
+      .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+      .btn-approve { background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 600; cursor: pointer; }
+      .btn-reject { background: transparent; color: #cbd5e1; border: 1px solid #475569; border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 600; cursor: pointer; }
+      .meta { font-size: 12px; color: #94a3b8; }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div>
+        <strong style="font-size:15px;">SmartRoute Recovery Plan</strong>
+        <div class="meta" id="reason">Waiting for rebuild_itinerary output...</div>
+      </div>
+      <div>
+        <span class="badge badge-amber">DEMO DATA</span>
+        <span class="badge badge-rose" id="plan-status">PENDING APPROVAL</span>
+      </div>
+    </div>
+
+    <div class="box" style="margin-bottom:12px;" id="disruption-box"></div>
+    <div class="grid">
+      <div class="box">
+        <strong style="font-size:12px;color:#fda4af;">ORIGINAL ITINERARY</strong>
+        <div id="before-items"></div>
+      </div>
+      <div class="box">
+        <strong style="font-size:12px;color:#6ee7b7;">REVISED ITINERARY</strong>
+        <div id="after-items"></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-reject" onclick="handleReject()">Reject Plan</button>
+      <button class="btn-approve" onclick="handleApprove()">Approve & Save Plan</button>
+    </div>
+    <div class="meta" id="action-msg" style="margin-top:8px;"></div>
+
+    <script>
+      let data = null;
+
+      function callMcpTool(name, args) {
+        if (window.openai && typeof window.openai.callTool === 'function') {
+          return window.openai.callTool(name, args);
+        }
+        window.parent.postMessage({ jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name, arguments: args } }, '*');
+        return Promise.resolve({ dispatched: true });
+      }
+
+      function render() {
+        if (!data || !data.proposedPlan) return;
+        const plan = data.proposedPlan;
+        document.getElementById('reason').textContent = `Recommendation: ${data.recommendationReason || ''}`;
+        document.getElementById('disruption-box').innerHTML = `
+          <div style="font-size:12px;"><strong>Disruption:</strong> ${plan.impactAnalysis.summary}</div>
+          <div class="meta" style="margin-top:4px;">Affected items: ${plan.impactAnalysis.affectedItems.filter(i => i.impact !== 'unaffected').length} · Cost delta: $${data.beforeAfter.costDeltaUsd} · Time delta: ${data.beforeAfter.durationDeltaMinutes}m</div>
+        `;
+        document.getElementById('before-items').innerHTML = (data.beforeAfter.beforeItems || []).map(i => `
+          <div class="item">${i.carrierCode}: ${i.origin} -> ${i.destination} (${i.status})</div>
+        `).join('');
+        document.getElementById('after-items').innerHTML = (data.beforeAfter.afterItems || []).map(i => `
+          <div class="item">${i.carrierCode}: ${i.origin} -> ${i.destination} — ${i.notes || i.status}</div>
+        `).join('');
+      }
+
+      window.handleApprove = async function() {
+        if (!data?.proposedPlan) return;
+        await callMcpTool('save_recovery_plan', { plan: { ...data.proposedPlan, status: 'approved', approvedBy: 'Widget User' } });
+        document.getElementById('plan-status').textContent = 'APPROVED';
+        document.getElementById('plan-status').className = 'badge badge-emerald';
+        document.getElementById('action-msg').textContent = 'Approved and dispatched save_recovery_plan (DEMO DATA).';
+      };
+
+      window.handleReject = async function() {
+        if (!data?.proposedPlan) return;
+        await callMcpTool('save_recovery_plan', { plan: { ...data.proposedPlan, status: 'rejected', approvedBy: 'Widget User' } });
+        document.getElementById('plan-status').textContent = 'REJECTED';
+        document.getElementById('action-msg').textContent = 'Plan rejected; original itinerary preserved.';
+      };
+
+      window.addEventListener('message', (event) => {
+        const msg = event.data;
+        if (msg && msg.method === 'ui/notifications/tool-result' && msg.params) {
+          data = msg.params.structuredContent || msg.params;
+          render();
+        }
+      });
+      if (window.openai && window.openai.toolOutput) {
+        data = window.openai.toolOutput;
+      }
+      render();
+    </script>
+  </body>
+</html>

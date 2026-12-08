@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trip Impact — TripPivot MCP Widget</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { font-family: system-ui, -apple-system, sans-serif; background: #070b19; color: #f1f5f9; margin: 0; padding: 16px; }
+      .box { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+      .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #f43f5e22; color: #fda4af; border: 1px solid #f43f5e44; }
+      .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+      .kpi { background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 10px; }
+      .meta { font-size: 12px; color: #94a3b8; }
+      .item { font-size: 12px; padding: 8px; background: #020617; border: 1px solid #1e293b; border-radius: 8px; margin-top: 6px; }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:15px;">Trip Impact Analysis</strong>
+        <span class="badge" id="severity">IMPACT</span>
+      </div>
+      <div class="meta" id="summary" style="margin-top:6px;">Waiting for calculate_trip_impact output...</div>
+
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="meta">Delay</div>
+          <div style="font-size:16px;font-weight:700;" id="delay">-</div>
+        </div>
+        <div class="kpi">
+          <div class="meta">Missed Connections</div>
+          <div style="font-size:16px;font-weight:700;color:#fda4af;" id="missed">-</div>
+        </div>
+        <div class="kpi">
+          <div class="meta">Disruption Type</div>
+          <div style="font-size:13px;font-weight:600;" id="dtype">-</div>
+        </div>
+      </div>
+
+      <strong style="font-size:12px;">Affected Items & Activities</strong>
+      <div id="affected"></div>
+    </div>
+
+    <script>
+      let data = null;
+      function render() {
+        if (!data || !data.disruption) return;
+        document.getElementById('severity').textContent = String(data.severity || 'HIGH').toUpperCase();
+        document.getElementById('summary').textContent = data.summary || '';
+        document.getElementById('delay').textContent = `+${data.estimatedDelayMinutes}m`;
+        document.getElementById('missed').textContent = `${data.missedConnectionsCount}`;
+        document.getElementById('dtype').textContent = data.disruption.type.replace('_', ' ');
+        document.getElementById('affected').innerHTML = (data.affectedItems || []).map(a => `
+          <div class="item">
+            <strong>${a.route}</strong> [${a.impact}] — <span class="meta">${a.explanation}</span>
+          </div>
+        `).join('');
+      }
+      window.addEventListener('message', (event) => {
+        const msg = event.data;
+        if (msg && msg.method === 'ui/notifications/tool-result' && msg.params) {
+          data = msg.params.structuredContent || msg.params;
+          render();
+        }
+      });
+      if (window.openai && window.openai.toolOutput) {
+        data = window.openai.toolOutput;
+      }
+      render();
+    </script>
+  </body>
+</html>

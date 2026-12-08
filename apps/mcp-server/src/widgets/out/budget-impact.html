@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Budget Impact — TripPivot MCP Widget</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { font-family: system-ui, -apple-system, sans-serif; background: #070b19; color: #f1f5f9; margin: 0; padding: 16px; }
+      .box { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; }
+      .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+      .kpi { background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 10px; }
+      .meta { font-size: 12px; color: #94a3b8; }
+      .val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <strong style="font-size:15px;">Budget Impact Summary</strong>
+      <div class="meta" id="subtitle">Waiting for calculate_budget_impact output...</div>
+      <div class="grid">
+        <div class="kpi">
+          <div class="meta">Original Spent</div>
+          <div class="val" id="orig">-</div>
+        </div>
+        <div class="kpi">
+          <div class="meta">Revised Projected Spent</div>
+          <div class="val" id="rev">-</div>
+        </div>
+        <div class="kpi">
+          <div class="meta">Difference (Net Delta)</div>
+          <div class="val" id="diff">-</div>
+        </div>
+        <div class="kpi">
+          <div class="meta">Remaining Budget</div>
+          <div class="val" id="rem">-</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let data = null;
+      function render() {
+        if (!data || data.currentSpentUsd === undefined) return;
+        document.getElementById('subtitle').textContent = data.wouldExceedBudget
+          ? 'Warning: Projected expenses exceed trip budget!'
+          : `Projected utilization: ${data.projectedUtilizationPercent}%`;
+        document.getElementById('orig').textContent = `$${data.currentSpentUsd}`;
+        document.getElementById('rev').textContent = `$${data.projectedSpentUsd}`;
+        const d = data.netDeltaUsd;
+        document.getElementById('diff').textContent = d >= 0 ? `+$${d}` : `-$${Math.abs(d)}`;
+        document.getElementById('diff').style.color = d <= 0 ? '#34d399' : '#fbbf24';
+        document.getElementById('rem').textContent = `$${data.projectedRemainingUsd}`;
+        document.getElementById('rem').style.color = data.projectedRemainingUsd < 0 ? '#fda4af' : '#34d399';
+      }
+      window.addEventListener('message', (event) => {
+        const msg = event.data;
+        if (msg && msg.method === 'ui/notifications/tool-result' && msg.params) {
+          data = msg.params.structuredContent || msg.params;
+          render();
+        }
+      });
+      if (window.openai && window.openai.toolOutput) {
+        data = window.openai.toolOutput;
+      }
+      render();
+    </script>
+  </body>
+</html>

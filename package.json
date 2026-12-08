@@ -1,0 +1,23 @@
+{
+  "name": "trippivot-smartroute",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TripPivot SmartRoute — AI-powered multi-modal travel planning and SmartRoute disruption recovery with NitroStack MCP",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c cyan,magenta \"npm --workspace=apps/server run dev\" \"npm --workspace=apps/web run dev\"",
+    "mcp": "npm --workspace=apps/mcp-server run start",
+    "start:server": "npm --workspace=apps/server run start",
+    "start:mcp-http": "npm --workspace=apps/mcp-server run start:http",
+    "build": "npm --workspace=packages/shared run build && npm --workspace=apps/mcp-server run build && npm --workspace=apps/server run build && npm --workspace=apps/web run build",
+    "test": "npm --workspace=apps/mcp-server run test && npm --workspace=apps/server run test && npm --workspace=apps/web run test",
+    "db:migrate": "npm --workspace=apps/server run db:migrate",
+    "db:seed": "npm --workspace=apps/server run db:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
