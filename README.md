@@ -21,7 +21,7 @@ Built for the NitroStack hackathon, Yasta uses the Model Context Protocol (MCP) 
 ## Homepage
 
 <p align="center">
-  <img src="docs/image.png" alt="Yasta SmartRoute homepage" width="100%">
+  <img src="docs/Image.png" alt="Yasta SmartRoute homepage" width="100%">
 </p>
 
 *Yasta SmartRoute — Homepage*
