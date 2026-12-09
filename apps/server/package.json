@@ -10,7 +10,8 @@
     "start": "node dist/index.js",
     "test": "vitest run",
     "db:migrate": "tsx src/db/migrate.ts",
-    "db:seed": "tsx src/db/seed.ts"
+    "db:seed": "tsx src/db/seed.ts",
+    "start:prod": "node dist/index.js"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
