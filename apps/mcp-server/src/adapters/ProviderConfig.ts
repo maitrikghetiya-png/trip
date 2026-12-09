@@ -63,3 +63,45 @@ export function loadProvidersConfig(env: NodeJS.ProcessEnv = process.env): AllPr
     },
   };
 }
+
+/**
+ * TEMPORARY, SAFE DIAGNOSTIC (read-only, safe to delete).
+ *
+ * Logs ONLY whether each provider environment variable is present and
+ * non-empty. It NEVER logs the variable's value, so no API key or secret can
+ * leak into the logs. Do not extend this to print values.
+ *
+ * Writes to stderr (console.error) on purpose: this process is a stdio MCP
+ * server whose stdout is reserved for the JSON-RPC protocol.
+ */
+const PROVIDER_DIAGNOSTIC_ENV_VARS = [
+  'FLIGHT_PROVIDER_ENABLED',
+  'FLIGHT_FARE_PROVIDER_ENABLED',
+  'TRAIN_PROVIDER_ENABLED',
+  'BUS_PROVIDER_ENABLED',
+  'AVIATIONSTACK_API_KEY',
+  'SERPAPI_API_KEY',
+  'RAIL_API_KEY',
+  'BUS_MCP_URL',
+] as const;
+
+export function logProviderEnvPresence(
+  env: NodeJS.ProcessEnv = process.env,
+  label = 'provider-config'
+): void {
+  const presence: Record<string, boolean> = {};
+  for (const key of PROVIDER_DIAGNOSTIC_ENV_VARS) {
+    const value = env[key];
+    presence[key] = typeof value === 'string' && value.trim().length > 0;
+  }
+  console.error(
+    JSON.stringify({
+      level: 'info',
+      timestamp: new Date().toISOString(),
+      message: '[diagnostic] provider env var presence (values never logged)',
+      label,
+      pid: process.pid,
+      presence,
+    })
+  );
+}

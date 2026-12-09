@@ -18,6 +18,39 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // The real process environment always wins. See ./config/env.ts for precedence.
 loadEnv();
 
+// TEMPORARY, SAFE DIAGNOSTIC (removable). Logs ONLY whether each provider
+// environment variable is present and non-empty — never the value. Compare
+// this parent-process output with the mcp-server child log to see whether keys
+// are missing in NitroCloud or merely not inherited by the stdio child.
+function logProviderEnvPresence(label: string): void {
+  const keys = [
+    'FLIGHT_PROVIDER_ENABLED',
+    'FLIGHT_FARE_PROVIDER_ENABLED',
+    'TRAIN_PROVIDER_ENABLED',
+    'BUS_PROVIDER_ENABLED',
+    'AVIATIONSTACK_API_KEY',
+    'SERPAPI_API_KEY',
+    'RAIL_API_KEY',
+    'BUS_MCP_URL',
+  ] as const;
+  const presence: Record<string, boolean> = {};
+  for (const key of keys) {
+    const value = process.env[key];
+    presence[key] = typeof value === 'string' && value.trim().length > 0;
+  }
+  console.log(
+    JSON.stringify({
+      level: 'info',
+      timestamp: new Date().toISOString(),
+      message: '[diagnostic] provider env var presence (values never logged)',
+      label,
+      pid: process.pid,
+      presence,
+    })
+  );
+}
+logProviderEnvPresence('api-server');
+
 function parseCorsOrigins(): string[] | boolean {
   const raw = process.env.CORS_ORIGIN?.trim();
   if (!raw || raw === '*') return true;
