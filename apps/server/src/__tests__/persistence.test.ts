@@ -283,7 +283,7 @@ describe('database error handling', () => {
   });
 
   it('logs PostgreSQL connection failures on the server with credentials masked', async () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const prevNodeEnv = process.env.NODE_ENV;
     const prevUrl = process.env.DATABASE_URL;
     try {
@@ -323,15 +323,19 @@ describe('database error handling', () => {
 
   it('refuses to silently fall back to memory in production', async () => {
     const prevNodeEnv = process.env.NODE_ENV;
+    const prevReqDb = process.env.REQUIRE_DATABASE;
     const prevUrl = process.env.DATABASE_URL;
     try {
       process.env.NODE_ENV = 'production';
+      process.env.REQUIRE_DATABASE = 'true';
       process.env.DATABASE_URL = UNREACHABLE_URL;
       const server = createServices();
       await expect(server.repo.init()).rejects.toThrow(/production/i);
       await server.repo.close();
     } finally {
       process.env.NODE_ENV = prevNodeEnv;
+      if (prevReqDb === undefined) delete process.env.REQUIRE_DATABASE;
+      else process.env.REQUIRE_DATABASE = prevReqDb;
       process.env.DATABASE_URL = prevUrl;
     }
   });
@@ -358,15 +362,19 @@ describe('database error handling', () => {
 
   it('refuses to fall back to memory when DATABASE_URL is missing in production', async () => {
     const prevNodeEnv = process.env.NODE_ENV;
+    const prevReqDb = process.env.REQUIRE_DATABASE;
     const prevUrl = process.env.DATABASE_URL;
     try {
       process.env.NODE_ENV = 'production';
+      process.env.REQUIRE_DATABASE = 'true';
       delete process.env.DATABASE_URL;
       const server = createServices();
       await expect(server.repo.init()).rejects.toThrow(/production/i);
       await server.repo.close();
     } finally {
       process.env.NODE_ENV = prevNodeEnv;
+      if (prevReqDb === undefined) delete process.env.REQUIRE_DATABASE;
+      else process.env.REQUIRE_DATABASE = prevReqDb;
       if (prevUrl === undefined) delete process.env.DATABASE_URL;
       else process.env.DATABASE_URL = prevUrl;
     }

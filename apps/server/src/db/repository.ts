@@ -70,7 +70,20 @@ function readSchemaSql(): string {
 
 /** True when the process must refuse to run without a working database. */
 function isDatabaseRequired(): boolean {
-  return (process.env.NODE_ENV ?? '').toLowerCase() === 'production';
+  return (
+    (process.env.NODE_ENV ?? '').toLowerCase() === 'production' &&
+    process.env.REQUIRE_DATABASE === 'true'
+  );
+}
+
+function isPlaceholderDatabaseUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.trim().toLowerCase();
+    return !host || host === 'host' || host === '<host>' || host === 'your-host';
+  } catch {
+    return /@host(?::\d+)?\//i.test(rawUrl);
+  }
 }
 
 export class TripPivotRepository {
@@ -107,19 +120,23 @@ export class TripPivotRepository {
   }
 
   async init(): Promise<void> {
-    const databaseUrl = process.env.DATABASE_URL;
-    if (!databaseUrl) {
+    const databaseUrl = process.env.DATABASE_URL?.trim();
+    const required = isDatabaseRequired();
+    if (!databaseUrl || isPlaceholderDatabaseUrl(databaseUrl)) {
       this.pgReady = false;
-      this.pgError = 'DATABASE_URL is not set';
-      console.error(
+      this.pgError = !databaseUrl
+        ? 'DATABASE_URL is not set'
+        : 'DATABASE_URL is not configured (placeholder host)';
+      const logFn = required ? console.error : console.warn;
+      logFn(
         JSON.stringify({
-          level: 'error',
+          level: required ? 'error' : 'warn',
           timestamp: new Date().toISOString(),
-          message: 'DATABASE_URL is not set; PostgreSQL persistence is disabled',
+          message: `${this.pgError}; PostgreSQL persistence is disabled`,
           storage: 'memory',
         })
       );
-      if (isDatabaseRequired()) {
+      if (required) {
         throw new Error(
           'DATABASE_URL is required in production but was not set. Refusing to silently fall back to the in-memory store.'
         );
@@ -146,13 +163,12 @@ export class TripPivotRepository {
         await this.pool.end().catch(() => {});
         this.pool = null;
       }
-      const required = isDatabaseRequired();
-      // Always surface the failure on the server logs (credentials masked) so an
-      // operator can see exactly why PostgreSQL was not reached instead of
-      // inferring it from the health payload.
-      console.error(
+      const logFn = required ? console.error : console.warn;
+      // Surface the failure on the server logs (credentials masked) so an
+      // operator can see why PostgreSQL was not reached without triggering fatal errors on fallback.
+      logFn(
         JSON.stringify({
-          level: 'error',
+          level: required ? 'error' : 'warn',
           timestamp: new Date().toISOString(),
           message: required
             ? 'PostgreSQL connection failed and NODE_ENV=production forbids the in-memory fallback'
