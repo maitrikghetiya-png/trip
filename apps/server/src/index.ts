@@ -101,9 +101,21 @@ async function bootstrap() {
         timestamp: new Date().toISOString(),
         message: `Yatra API listening on http://${host}:${port}`,
         storage: storage.backend,
+        storageConnected: storage.connected,
         mcpToolsCount: mcp.listToolCatalog().length,
       })
     );
+    if (storage.backend !== 'postgresql') {
+      console.warn(
+        JSON.stringify({
+          level: 'warn',
+          timestamp: new Date().toISOString(),
+          message: 'Running WITHOUT PostgreSQL persistence',
+          storage: storage.backend,
+          reason: storage.note,
+        })
+      );
+    }
   });
 }
 

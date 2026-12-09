@@ -111,6 +111,14 @@ export class TripPivotRepository {
     if (!databaseUrl) {
       this.pgReady = false;
       this.pgError = 'DATABASE_URL is not set';
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          timestamp: new Date().toISOString(),
+          message: 'DATABASE_URL is not set; PostgreSQL persistence is disabled',
+          storage: 'memory',
+        })
+      );
       if (isDatabaseRequired()) {
         throw new Error(
           'DATABASE_URL is required in production but was not set. Refusing to silently fall back to the in-memory store.'
@@ -138,7 +146,22 @@ export class TripPivotRepository {
         await this.pool.end().catch(() => {});
         this.pool = null;
       }
-      if (isDatabaseRequired()) {
+      const required = isDatabaseRequired();
+      // Always surface the failure on the server logs (credentials masked) so an
+      // operator can see exactly why PostgreSQL was not reached instead of
+      // inferring it from the health payload.
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          timestamp: new Date().toISOString(),
+          message: required
+            ? 'PostgreSQL connection failed and NODE_ENV=production forbids the in-memory fallback'
+            : 'PostgreSQL connection failed; falling back to the in-memory demo store',
+          storage: 'memory',
+          database: this.pgError,
+        })
+      );
+      if (required) {
         throw new Error(
           `PostgreSQL is unavailable and NODE_ENV=production forbids the in-memory fallback: ${this.pgError}`
         );

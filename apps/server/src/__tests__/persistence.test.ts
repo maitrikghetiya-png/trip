@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { Pool } from 'pg';
 import { createServices, type AppServices } from '../mcp/container.js';
 import { sanitizeDbError } from '../db/repository.js';
+import type { RecoveryPlan } from '../types/domain.js';
 
 /**
  * PostgreSQL persistence tests.
@@ -145,6 +146,69 @@ describe.skipIf(!HAS_DB)('PostgreSQL persistence (real database)', () => {
     await restarted.repo.close();
   });
 
+  it('mirrors a live-engine recovery plan into PostgreSQL by recording its disruption first', async () => {
+    const server = await boot();
+    const trip = await server.tripService.createTrip({
+      title: 'Live Engine Recovery Trip',
+      origin: 'Delhi',
+      destination: 'Mumbai',
+      startDate: '2027-06-01',
+      endDate: '2027-06-03',
+      budgetUsd: 500,
+    });
+    createdTripIds.add(trip.id);
+
+    const withSeg = await server.tripService.addSegment({
+      tripId: trip.id,
+      mode: 'flight',
+      provider: 'Live Air',
+      carrierCode: 'LA-1',
+      origin: 'Delhi DEL',
+      destination: 'Mumbai BOM',
+      departureTime: '2027-06-01T09:00:00Z',
+      arrivalTime: '2027-06-01T11:00:00Z',
+      durationMinutes: 120,
+      costUsd: 130,
+    });
+    const segmentId = withSeg.segments[0].id;
+
+    // A plan produced by the standalone SmartRoute engine references a disruption
+    // id that PostgreSQL has never seen. Saving the plan first must fail the FK:
+    // this is the exact bug that broke POST /recovery/smartroute.
+    const plan = {
+      id: 'plan-live-smoke',
+      tripId: trip.id,
+      disruptionId: 'dis-live-engine-1',
+      createdAt: new Date().toISOString(),
+      status: 'pending_approval',
+      impactAnalysis: { tripId: trip.id, disruption: { id: 'dis-live-engine-1' } },
+      options: [],
+    } as unknown as RecoveryPlan;
+    await expect(server.repo.saveRecoveryPlan({ ...plan })).rejects.toThrow(/foreign key/i);
+
+    // The fixed ordering: persist the disruption, then the plan.
+    await server.repo.saveDisruption({
+      id: 'dis-live-engine-1',
+      tripId: trip.id,
+      segmentId,
+      type: 'flight_delayed',
+      severity: 'high',
+      delayMinutes: 180,
+      reason: 'Live engine disruption',
+      reportedAt: new Date().toISOString(),
+      resolved: false,
+    });
+    await server.repo.saveRecoveryPlan({ ...plan });
+    await server.repo.close();
+
+    const restarted = await boot();
+    expect(restarted.repo.listRecoveryPlans(trip.id).some((p) => p.id === 'plan-live-smoke')).toBe(true);
+    expect(
+      restarted.repo.listDisruptions(trip.id).some((d) => d.id === 'dis-live-engine-1')
+    ).toBe(true);
+    await restarted.repo.close();
+  });
+
   it('does not leak itinerary segments when switching between trips after restart', async () => {
     const server = await boot();
     const tripA = await server.tripService.createTrip({
@@ -216,6 +280,26 @@ describe('database error handling', () => {
     expect(clean).not.toContain('supersecretpw');
     expect(clean).not.toContain(UNREACHABLE_URL);
     expect(clean).toContain('[DATABASE_URL]');
+  });
+
+  it('logs PostgreSQL connection failures on the server with credentials masked', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevUrl = process.env.DATABASE_URL;
+    try {
+      process.env.NODE_ENV = 'development';
+      process.env.DATABASE_URL = UNREACHABLE_URL;
+      const server = createServices();
+      await server.repo.init();
+      const logged = spy.mock.calls.map((call) => call.join(' ')).join('\n');
+      expect(logged).toMatch(/PostgreSQL connection failed/i);
+      expect(logged).not.toContain('supersecretpw');
+      await server.repo.close();
+    } finally {
+      spy.mockRestore();
+      process.env.NODE_ENV = prevNodeEnv;
+      process.env.DATABASE_URL = prevUrl;
+    }
   });
 
   it('falls back to memory in development with a sanitized status note', async () => {

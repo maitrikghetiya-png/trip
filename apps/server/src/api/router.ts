@@ -98,6 +98,18 @@ export function createApiRouter(
     }
   }
 
+  // The standalone live engine keeps its trips in memory, so its copy is lost
+  // whenever the API process restarts. Before a live SmartRoute analysis we
+  // re-mirror the persisted trip (and its itinerary) so recovery works for saved
+  // PostgreSQL trips, not only for trips created in the current process.
+  async function ensureTripMirroredToLiveEngine(tripId: string): Promise<void> {
+    if (!liveEngine) return;
+    const trip = services.repo.getTrip(tripId);
+    if (!trip) return;
+    await mirrorTripToLiveEngine(trip);
+    await mirrorItineraryToLiveEngine(trip);
+  }
+
   router.get('/health', (_req: Request, res: Response) => {
     res.json({
       status: 'ok',
@@ -345,32 +357,44 @@ export function createApiRouter(
         reason: z.string().min(3),
       });
       const input = schema.parse(req.body);
+      await ensureTripMirroredToLiveEngine(input.tripId);
       if ('runSmartRouteRecovery' in assistant) {
         const result = await assistant.runSmartRouteRecovery(input);
         if (result.plan) {
           const rawImpact = result.impactAnalysis as {
-            disruption?: { id?: string };
+            disruption?: { id?: string; severity?: string };
           };
+          const disruptionId = rawImpact?.disruption?.id ?? `dis-${result.plan.planId}`;
+          const disruption = {
+            id: disruptionId,
+            tripId: input.tripId,
+            segmentId: input.itineraryItemId,
+            type: input.type,
+            severity: (rawImpact?.disruption?.severity ?? 'critical') as
+              | 'critical'
+              | 'high'
+              | 'medium'
+              | 'low',
+            delayMinutes: input.delayMinutes ?? 240,
+            reason: input.reason,
+            reportedAt: new Date().toISOString(),
+            resolved: false,
+          };
+          // The live SmartRoute engine keeps its own disruption store, so the
+          // disruption it reports is unknown to PostgreSQL. Persist that record
+          // here first: recovery_plans.disruption_id is a foreign key to
+          // disruptions(id), and without this row the plan insert fails the FK
+          // (recovery_plans_disruption_id_fkey) and the plan is never persisted.
+          await services.repo.saveDisruption(disruption);
           await services.repo.saveRecoveryPlan({
             id: result.plan.planId,
             tripId: result.plan.tripId,
-            disruptionId: rawImpact?.disruption?.id ?? `dis-${Date.now()}`,
+            disruptionId,
             createdAt: new Date().toISOString(),
             status: 'pending_approval',
             impactAnalysis: {
               ...(result.impactAnalysis as Record<string, unknown>),
-              disruption: {
-                ...(rawImpact?.disruption ?? {}),
-                id: rawImpact?.disruption?.id ?? `dis-${Date.now()}`,
-                tripId: input.tripId,
-                segmentId: input.itineraryItemId,
-                type: input.type,
-                severity: 'critical',
-                delayMinutes: input.delayMinutes ?? 240,
-                reason: input.reason,
-                reportedAt: new Date().toISOString(),
-                resolved: false,
-              },
+              disruption,
             } as never,
             options: result.plan.options as never,
           });
