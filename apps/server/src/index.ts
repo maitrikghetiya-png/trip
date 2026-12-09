@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
@@ -68,9 +69,9 @@ async function bootstrap() {
 
   app.use('/api', createApiRouter(services, mcp, assistant, geminiAssistant));
 
-  // Optional single-service static frontend serving
-  if (process.env.SERVE_STATIC_WEB === 'true') {
-    const webDist = path.resolve(__dirname, '../../web/dist');
+  // Single-service static frontend serving (enabled whenever apps/web/dist exists unless disabled)
+  const webDist = path.resolve(__dirname, '../../web/dist');
+  if (process.env.SERVE_STATIC_WEB !== 'false' && fs.existsSync(webDist)) {
     app.use(express.static(webDist));
     app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.join(webDist, 'index.html'));
@@ -91,7 +92,7 @@ async function bootstrap() {
     res.status(500).json({ error: 'Internal server error' });
   });
 
-  const port = Number(process.env.PORT ?? 4000);
+  const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? '0.0.0.0';
   app.listen(port, host, () => {
     const storage = services.repo.getStorageStatus();
