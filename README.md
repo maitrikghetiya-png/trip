@@ -8,11 +8,11 @@ Built for the NitroStack hackathon, Yasta uses the Model Context Protocol (MCP) 
 
 <p align="center">
 
-[![Live Demo](https://img.shields.io/badge/▶️_Live_Demo-Visit_Yasta-0F766E?style=for-the-badge)](https://yatra-6b18fe40-ghetiyas-org-aebdaa37.app.nitrocloud.ai/sse)
+[![Live Demo](https://img.shields.io/badge/▶️_Live_Demo-Visit_Yasta-0F766E?style=for-the-badge)](https://yastra-6b19a94f-pratyush-sharma-quadai-1.app.nitrocloud.ai/)
 
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/maitrikghetiya-png/trip)
 
-[![NitroStack Team](https://img.shields.io/badge/NitroStack-Team-6366F1?style=for-the-badge)](https://cloud.nitrostack.ai/home/settings/6b0fb741d0155887aebdaa3d/access)
+[![NitroStack Team](https://img.shields.io/badge/NitroStack-Team-6366F1?style=for-the-badge)](https://cloud.nitrostack.ai/home/settings/6b0fd874d0155887aebe1d9d/access)
 
 </p>
 
