@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "dev": "([ -f packages/shared/dist/index.js ] || npm --workspace=packages/shared run build) && ([ -f apps/mcp-server/dist/index.js ] || npm --workspace=apps/mcp-server run build) && ([ -f apps/web/dist/index.html ] || npm --workspace=apps/web run build) && PORT=3000 HOST=0.0.0.0 SERVE_STATIC_WEB=true npm --workspace=apps/server run dev",
-    "start": "PORT=3000 HOST=0.0.0.0 SERVE_STATIC_WEB=true npm --workspace=apps/server run start",
+    "start": "HOST=0.0.0.0 SERVE_STATIC_WEB=true npm --workspace=apps/server run start",
     "mcp": "npm --workspace=apps/mcp-server run start",
     "start:server": "npm --workspace=apps/server run start",
     "start:mcp-http": "npm --workspace=apps/mcp-server run start:http",
