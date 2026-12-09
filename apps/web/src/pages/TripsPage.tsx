@@ -6,6 +6,7 @@ import {
   Clock,
   ExternalLink,
   FileText,
+  Map as MapIcon,
   Plus,
   Search,
   Ticket,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import { buildExternalBookingUrl } from '@trippivot/shared';
 import type { TransportMode, Trip } from '../types/domain';
-import { Badge, Button, Card, Input, Modal, Select } from '../components/ui/primitives';
+import { Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select } from '../components/ui/primitives';
 import { ModeIcon, formatDuration } from '../components/widgets/ModeIcon';
 import { RouteMap } from '../components/widgets/RouteMap';
 
@@ -22,6 +23,12 @@ export function dataStatusBadge(seg: { isDemo?: boolean; status?: string }) {
     return { tone: 'amber' as const, label: 'DEMO DATA' };
   }
   return { tone: 'emerald' as const, label: 'LIVE' };
+}
+
+function statusBadgeTone(status: string) {
+  if (status === 'cancelled' || status === 'missed_connection') return 'rose' as const;
+  if (status === 'recovered') return 'emerald' as const;
+  return 'slate' as const;
 }
 
 export function TripsPage({
@@ -99,238 +106,289 @@ export function TripsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-[#14213D]">Trip Details & Itinerary</h2>
-          <p className="text-xs text-[#64748B]">
-            Timeline, multi-modal route map, lodging & activities, travel documents, and itinerary editing.
-          </p>
-        </div>
-        <Button onClick={onOpenCreateTrip}>
-          <Plus className="h-4 w-4" />
-          Create Trip
-        </Button>
-      </div>
+      <PageHeader
+        eyebrow="Itinerary"
+        title="Trip Details"
+        description="Timeline, multi-modal route map, lodging & activities, travel documents, and itinerary editing."
+        icon={MapIcon}
+        actions={
+          <Button onClick={onOpenCreateTrip}>
+            <Plus className="h-4 w-4" />
+            Create Trip
+          </Button>
+        }
+      />
 
       {/* Trip Selector Pills — real trips first, demo/example trips clearly separated */}
-      <div className="space-y-3">
-        {realTrips.length > 0 && (
-          <div>
-            <div className="text-[11px] uppercase tracking-wider text-[#94A3B8] mb-1.5">My Trips</div>
-            <div className="flex flex-wrap gap-2">
-              {realTrips.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => onSelectTrip(t.id)}
-                  className={`rounded-xl border px-3.5 py-2 text-sm font-medium transition cursor-pointer ${
-                    activeTrip?.id === t.id
-                      ? 'border-indigo-500 bg-indigo-50 text-[#14213D]'
-                      : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1]'
-                  }`}
-                >
-                  {t.title}
-                </button>
-              ))}
+      {(realTrips.length > 0 || demoTrips.length > 0) && (
+        <div className="space-y-3">
+          {realTrips.length > 0 && (
+            <div>
+              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-400">
+                My Trips
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {realTrips.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => onSelectTrip(t.id)}
+                    className={`rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer ${
+                      activeTrip?.id === t.id
+                        ? 'border-brand-400 bg-brand-50 text-brand-700'
+                        : 'border-ink-200 bg-white text-ink-500 hover:border-brand-200 hover:text-ink-900'
+                    }`}
+                  >
+                    {t.title}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-        {demoTrips.length > 0 && (
-          <div>
-            <div className="text-[11px] uppercase tracking-wider text-amber-600 mb-1.5">
-              Demo / Example Trips
+          )}
+          {demoTrips.length > 0 && (
+            <div>
+              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-600">
+                Demo / Example Trips
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {demoTrips.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => onSelectTrip(t.id)}
+                    className={`rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer ${
+                      activeTrip?.id === t.id
+                        ? 'border-amber-400 bg-amber-50 text-amber-700'
+                        : 'border-ink-200 bg-white text-ink-500 hover:border-amber-200 hover:text-ink-900'
+                    }`}
+                  >
+                    {t.title}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {demoTrips.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => onSelectTrip(t.id)}
-                  className={`rounded-xl border px-3.5 py-2 text-sm font-medium transition cursor-pointer ${
-                    activeTrip?.id === t.id
-                      ? 'border-amber-500 bg-amber-50 text-[#14213D]'
-                      : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1]'
-                  }`}
-                >
-                  {t.title}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       {!activeTrip ? (
-        <Card className="text-center py-10 text-[#64748B]">
-          Select or create a trip to view its details.
-        </Card>
+        <EmptyState
+          icon={MapIcon}
+          title="No trip selected"
+          description="Select or create a trip to view its itinerary, route map and travel documents."
+          action={
+            <Button onClick={onOpenCreateTrip}>
+              <Plus className="h-4 w-4" />
+              Create Trip
+            </Button>
+          }
+        />
       ) : (
         <>
+          {/* Trip summary header */}
+          <Card className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-lg font-extrabold tracking-[-0.01em] text-ink-900">{activeTrip.title}</h3>
+                <Badge
+                  tone={
+                    activeTrip.status === 'disrupted'
+                      ? 'rose'
+                      : activeTrip.status === 'recovered'
+                        ? 'emerald'
+                        : 'brand'
+                  }
+                >
+                  {activeTrip.status}
+                </Badge>
+                {activeTrip.isDemo && <Badge tone="amber">DEMO DATA</Badge>}
+              </div>
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-500">
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="h-3.5 w-3.5" />
+                  {activeTrip.startDate} → {activeTrip.endDate}
+                </span>
+                <span className="text-ink-300">·</span>
+                <span className="font-semibold text-ink-700">
+                  {activeTrip.origin} → {activeTrip.destination}
+                </span>
+                <span className="text-ink-300">·</span>
+                <span>
+                  Budget <span className="font-semibold text-ink-700">${activeTrip.budgetUsd}</span>
+                </span>
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="primary" onClick={onSearchLiveTransport}>
+                <Search className="h-3.5 w-3.5" />
+                Search Live Transport
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setSegOpen(true)}>
+                <Plus className="h-3.5 w-3.5" />
+                Edit / Add Segment
+              </Button>
+            </div>
+          </Card>
+
           {/* Route Map */}
           <RouteMap segments={activeTrip.segments} />
 
-          {/* Itinerary Timeline & Transport Details */}
-          <Card className="space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-semibold text-[#14213D]">{activeTrip.title}</h3>
-                  <Badge
-                    tone={
-                      activeTrip.status === 'disrupted'
-                        ? 'rose'
-                        : activeTrip.status === 'recovered'
-                          ? 'emerald'
-                          : 'indigo'
-                    }
-                  >
-                    {activeTrip.status}
-                  </Badge>
-                  {activeTrip.isDemo && <Badge tone="amber">DEMO DATA</Badge>}
-                </div>
-                <p className="text-xs text-[#64748B] mt-1 flex items-center gap-2">
-                  <Calendar className="h-3.5 w-3.5" />
-                  {activeTrip.origin} → {activeTrip.destination} · {activeTrip.startDate} to{' '}
-                  {activeTrip.endDate} · Budget ${activeTrip.budgetUsd}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" variant="primary" onClick={onSearchLiveTransport}>
-                  <Search className="h-3.5 w-3.5" />
-                  Search Live Transport
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => setSegOpen(true)}>
-                  <Plus className="h-3.5 w-3.5" />
-                  Edit / Add Segment
-                </Button>
-              </div>
+          {/* Itinerary Timeline */}
+          <Card className="space-y-5">
+            <div className="flex items-center justify-between border-b border-ink-200/70 pb-3">
+              <h3 className="flex items-center gap-2 text-base font-bold text-ink-900">
+                <Clock className="h-4 w-4 text-brand-600" />
+                Journey Timeline
+              </h3>
+              <span className="text-[11px] font-medium text-ink-400">
+                {activeTrip.segments.length} leg{activeTrip.segments.length === 1 ? '' : 's'}
+              </span>
             </div>
 
             {activeTrip.segments.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#E2E8F0] p-8 text-center text-sm text-[#64748B] space-y-4">
-                <p>
-                  No transport segments for <strong className="text-[#14213D]">{activeTrip.title}</strong> yet.
-                  Yatra shows an honest empty state — segments from other trips are never copied here.
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <Button size="sm" variant="primary" onClick={onSearchLiveTransport}>
-                    <Search className="h-3.5 w-3.5" />
-                    Search live transport ({activeTrip.origin} → {activeTrip.destination})
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => setSegOpen(true)}>
-                    <Plus className="h-3.5 w-3.5" />
-                    Add Segment Manually
-                  </Button>
-                </div>
-              </div>
+              <EmptyState
+                icon={Search}
+                title="No transport segments yet"
+                description={`Yasta shows an honest empty state for "${activeTrip.title}" — segments from other trips are never copied here.`}
+                action={
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button size="sm" variant="primary" onClick={onSearchLiveTransport}>
+                      <Search className="h-3.5 w-3.5" />
+                      Search live transport ({activeTrip.origin} → {activeTrip.destination})
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setSegOpen(true)}>
+                      <Plus className="h-3.5 w-3.5" />
+                      Add Segment Manually
+                    </Button>
+                  </div>
+                }
+              />
             ) : (
-              <div className="space-y-3">
+              <ol className="relative space-y-4">
+                {/* vertical timeline rail */}
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-3 left-[19px] top-3 w-px bg-gradient-to-b from-brand-200 via-ink-200 to-ink-200"
+                />
                 {activeTrip.segments.map((seg, idx) => {
                   const ds = dataStatusBadge(seg);
+                  const disrupted = seg.status === 'cancelled' || seg.status === 'missed_connection';
+                  const booking = buildExternalBookingUrl({
+                    transportType: seg.mode,
+                    originCity: seg.origin,
+                    destinationCity: seg.destination,
+                    travelDate: seg.departureTime.slice(0, 10) || activeTrip.startDate,
+                    journeyType: 'one-way',
+                  });
                   return (
-                  <div
-                    key={seg.id}
-                    className={`rounded-xl border p-4 flex flex-wrap items-center justify-between gap-4 ${
-                      seg.status === 'cancelled' || seg.status === 'missed_connection'
-                        ? 'border-rose-200 bg-rose-50'
-                        : seg.status === 'recovered'
-                          ? 'border-emerald-200 bg-emerald-50'
-                          : 'border-[#E2E8F0] bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-indigo-600">
+                    <li key={seg.id} className="relative flex gap-4">
+                      {/* node */}
+                      <span
+                        className={`relative z-10 mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 bg-white ${
+                          disrupted
+                            ? 'border-rose-300 text-rose-600'
+                            : seg.status === 'recovered'
+                              ? 'border-emerald-300 text-emerald-600'
+                              : 'border-brand-200 text-brand-600'
+                        }`}
+                      >
                         <ModeIcon mode={seg.mode} className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs text-[#94A3B8] font-mono">Leg #{idx + 1}</span>
-                          <span className="font-semibold text-[#14213D]">
-                            {seg.origin} → {seg.destination}
-                          </span>
-                          <Badge
-                            tone={
-                              seg.status === 'cancelled' || seg.status === 'missed_connection'
-                                ? 'rose'
-                                : seg.status === 'recovered'
-                                  ? 'emerald'
-                                  : 'slate'
-                            }
-                          >
-                            {seg.status.replace('_', ' ')}
-                          </Badge>
-                          <Badge tone={ds.tone}>{ds.label}</Badge>
-                        </div>
-                        <div className="text-xs text-[#64748B] mt-1">
-                          {seg.provider} ({seg.carrierCode}) · {formatDuration(seg.durationMinutes)}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3 text-xs text-[#64748B] mt-1.5">
-                          <span><Clock className="h-3.5 w-3.5" /> {new Date(seg.departureTime).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                          <span className="text-[#94A3B8]">→</span>
-                          <span><Clock className="h-3.5 w-3.5" /> {new Date(seg.arrivalTime).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                          <span>
-                            ${seg.costUsd}
-                            {seg.isDemo ? ' (indicative)' : ''}
-                          </span>
-                          {seg.bookingRef && <span>· Ref: {seg.bookingRef}</span>}
-                        </div>
-                      </div>
-                    </div>
+                      </span>
 
-                    <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      {(() => {
-                        const booking = buildExternalBookingUrl({
-                          transportType: seg.mode,
-                          originCity: seg.origin,
-                          destinationCity: seg.destination,
-                          travelDate: seg.departureTime.slice(0, 10) || activeTrip.startDate,
-                          journeyType: 'one-way',
-                        });
-                        return (
+                      <div
+                        className={`min-w-0 flex-1 rounded-2xl border p-4 transition-colors ${
+                          disrupted
+                            ? 'border-rose-200 bg-rose-50/60'
+                            : seg.status === 'recovered'
+                              ? 'border-emerald-200 bg-emerald-50/50'
+                              : 'border-ink-200/80 bg-white'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-[11px] text-ink-400">Leg #{idx + 1}</span>
+                              <span className="font-bold text-ink-900">
+                                {seg.origin} → {seg.destination}
+                              </span>
+                              <Badge tone={statusBadgeTone(seg.status)}>
+                                {seg.status.replace('_', ' ')}
+                              </Badge>
+                              <Badge tone={ds.tone}>{ds.label}</Badge>
+                            </div>
+                            <div className="mt-1 text-xs text-ink-500">
+                              {seg.provider} ({seg.carrierCode}) · {formatDuration(seg.durationMinutes)}
+                            </div>
+                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-500">
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="h-3.5 w-3.5 text-ink-400" />
+                                {new Date(seg.departureTime).toLocaleString([], {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                              <span className="text-ink-300">→</span>
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="h-3.5 w-3.5 text-ink-400" />
+                                {new Date(seg.arrivalTime).toLocaleString([], {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                              <span className="font-semibold text-ink-700">
+                                ${seg.costUsd}
+                                {seg.isDemo ? ' (indicative)' : ''}
+                              </span>
+                              {seg.bookingRef && <span className="text-ink-400">· Ref: {seg.bookingRef}</span>}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-ink-200/60 pt-3">
                           <Button
                             size="sm"
                             variant="primary"
-                            onClick={() =>
-                              window.open(booking.searchUrl, '_blank', 'noopener,noreferrer')
-                            }
+                            onClick={() => window.open(booking.searchUrl, '_blank', 'noopener,noreferrer')}
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                             Continue to Booking Website ({booking.providerName})
                           </Button>
-                        );
-                      })()}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => onSimulateSegmentDisruption(activeTrip.id, seg.id)}
-                      >
-                        <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
-                        Simulate Disruption
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        aria-label="Remove segment"
-                        onClick={() => onRemoveSegment(activeTrip.id, seg.id)}
-                      >
-                        <Trash2 className="h-4 w-4 text-[#64748B] hover:text-rose-600" />
-                      </Button>
-                    </div>
-                  </div>
-                );
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => onSimulateSegmentDisruption(activeTrip.id, seg.id)}
+                          >
+                            <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                            Simulate Disruption
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label="Remove segment"
+                            className="ml-auto"
+                            onClick={() => onRemoveSegment(activeTrip.id, seg.id)}
+                          >
+                            <Trash2 className="h-4 w-4 text-ink-400 hover:text-rose-600" />
+                          </Button>
+                        </div>
+                      </div>
+                    </li>
+                  );
                 })}
-              </div>
+              </ol>
             )}
           </Card>
 
           {/* Hotel & Activities + Trip Documents (side by side) */}
           <div className="grid gap-6 lg:grid-cols-2">
-            {/* Hotel & Activities — real trips show an explicit "not connected" state;
-                demo content is only shown, and clearly labelled, for demo trips. */}
             <Card className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
-                  <Building2 className="h-4 w-4 text-indigo-600" /> Hotels & Activities
+                <h3 className="flex items-center gap-2 text-base font-bold text-ink-900">
+                  <Building2 className="h-4 w-4 text-brand-600" /> Hotels & Activities
                 </h3>
                 <Badge tone={activeTrip.isDemo ? 'amber' : 'slate'}>
                   {activeTrip.isDemo ? 'DEMO EXAMPLE' : 'NOT CONNECTED'}
@@ -338,34 +396,34 @@ export function TripsPage({
               </div>
               {activeTrip.isDemo ? (
                 <div className="space-y-2.5 text-sm">
-                  <div className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3 flex justify-between items-center">
+                  <div className="flex items-center justify-between rounded-xl border border-ink-200 bg-ink-50 p-3">
                     <div>
-                      <div className="font-medium text-[#14213D]">{activeTrip.destination} Central Stay</div>
-                      <div className="text-xs text-[#64748B]">
+                      <div className="font-semibold text-ink-900">{activeTrip.destination} Central Stay</div>
+                      <div className="text-xs text-ink-500">
                         Example listing · Check-in {activeTrip.startDate}
                       </div>
                     </div>
                     <Badge tone="amber">Demo</Badge>
                   </div>
-                  <div className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3 flex justify-between items-center">
+                  <div className="flex items-center justify-between rounded-xl border border-ink-200 bg-ink-50 p-3">
                     <div>
-                      <div className="font-medium text-[#14213D]">Partner Workshop & City Transfer</div>
-                      <div className="text-xs text-[#64748B]">
+                      <div className="font-semibold text-ink-900">Partner Workshop & City Transfer</div>
+                      <div className="text-xs text-ink-500">
                         Example activity · {activeTrip.destination} · {activeTrip.endDate}
                       </div>
                     </div>
                     <Badge tone="amber">Demo</Badge>
                   </div>
-                  <p className="text-[11px] text-[#94A3B8]">
+                  <p className="text-[11px] text-ink-400">
                     Demo example only — not a real hotel or activity booking.
                   </p>
                 </div>
               ) : (
-                <div className="rounded-xl border border-dashed border-[#E2E8F0] p-6 text-center">
-                  <div className="text-sm font-medium text-[#64748B]">No live data available</div>
-                  <p className="mt-1 text-xs text-[#94A3B8]">
-                    No hotel or activity provider is connected. Yatra does not invent hotel
-                    prices, availability, or confirmations.
+                <div className="rounded-xl border border-dashed border-ink-200 p-6 text-center">
+                  <div className="text-sm font-semibold text-ink-600">No live data available</div>
+                  <p className="mt-1 text-xs text-ink-400">
+                    No hotel or activity provider is connected. Yasta does not invent hotel prices,
+                    availability, or confirmations.
                   </p>
                 </div>
               )}
@@ -373,29 +431,29 @@ export function TripsPage({
 
             <Card className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
+                <h3 className="flex items-center gap-2 text-base font-bold text-ink-900">
                   <FileText className="h-4 w-4 text-cyan-600" /> Trip Documents
                 </h3>
                 {activeTrip.isDemo ? <Badge tone="amber">DEMO PASSES</Badge> : null}
               </div>
               <div className="space-y-2.5">
                 {activeTrip.segments.length === 0 ? (
-                  <div className="text-xs text-[#64748B] py-4">
+                  <div className="py-4 text-xs text-ink-500">
                     Documents appear here once transport legs are added.
                   </div>
                 ) : (
                   activeTrip.segments.map((seg) => (
                     <div
                       key={seg.id}
-                      className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3 flex items-center justify-between"
+                      className="flex items-center justify-between rounded-xl border border-ink-200 bg-ink-50 p-3"
                     >
-                      <div className="flex items-center gap-2.5">
-                        <Ticket className="h-4 w-4 text-indigo-600" />
-                        <div>
-                          <div className="text-sm font-medium text-[#14213D]">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <Ticket className="h-4 w-4 shrink-0 text-brand-600" />
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-ink-900">
                             {seg.carrierCode} E-Ticket ({seg.origin} → {seg.destination})
                           </div>
-                          <div className="text-xs text-[#64748B]">
+                          <div className="text-xs text-ink-500">
                             Ref: {seg.bookingRef || (seg.isDemo ? 'DEMO-PASS' : '—')}
                           </div>
                         </div>
@@ -432,7 +490,7 @@ export function TripsPage({
         <form onSubmit={handleAddSegment} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Mode</label>
+              <label className="mb-1.5 block text-xs font-semibold text-ink-600">Mode</label>
               <Select value={mode} onChange={(e) => setMode(e.target.value as TransportMode)}>
                 <option value="flight">Flight</option>
                 <option value="train">Train</option>
@@ -441,12 +499,12 @@ export function TripsPage({
               </Select>
             </div>
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Carrier Code</label>
+              <label className="mb-1.5 block text-xs font-semibold text-ink-600">Carrier Code</label>
               <Input required value={carrierCode} onChange={(e) => setCarrierCode(e.target.value)} />
             </div>
           </div>
           <div>
-            <label className="block text-xs text-[#64748B] mb-1">Provider</label>
+            <label className="mb-1.5 block text-xs font-semibold text-ink-600">Provider</label>
             <Input
               required
               value={provider}
@@ -456,7 +514,7 @@ export function TripsPage({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Origin</label>
+              <label className="mb-1.5 block text-xs font-semibold text-ink-600">Origin</label>
               <Input
                 required
                 value={segOrigin}
@@ -465,7 +523,7 @@ export function TripsPage({
               />
             </div>
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Destination</label>
+              <label className="mb-1.5 block text-xs font-semibold text-ink-600">Destination</label>
               <Input
                 required
                 value={segDest}
@@ -476,7 +534,7 @@ export function TripsPage({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Duration (mins)</label>
+              <label className="mb-1.5 block text-xs font-semibold text-ink-600">Duration (mins)</label>
               <Input
                 type="number"
                 required
@@ -485,7 +543,7 @@ export function TripsPage({
               />
             </div>
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Cost (USD)</label>
+              <label className="mb-1.5 block text-xs font-semibold text-ink-600">Cost (USD)</label>
               <Input
                 type="number"
                 required
@@ -499,7 +557,7 @@ export function TripsPage({
               Cancel
             </Button>
             <Button type="submit" disabled={submitting}>
-              {submitting ? 'Adding...' : 'Add Segment'}
+              {submitting ? 'Adding…' : 'Add Segment'}
             </Button>
           </div>
         </form>
@@ -514,12 +572,12 @@ export function TripsPage({
       >
         {docModal && (
           <div className="space-y-3 text-sm">
-            <div className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-4 space-y-2">
+            <div className="space-y-2 rounded-xl border border-ink-200 bg-ink-50 p-4">
               <div className="flex justify-between">
-                <span className="text-[#64748B]">Reference</span>
-                <span className="font-mono font-bold text-indigo-600">{docModal.ref}</span>
+                <span className="text-ink-500">Reference</span>
+                <span className="font-mono font-bold text-brand-600">{docModal.ref}</span>
               </div>
-              <div className="text-[#14213D] text-xs">{docModal.detail}</div>
+              <div className="text-xs text-ink-800">{docModal.detail}</div>
             </div>
             <div className="flex justify-end">
               <Button onClick={() => setDocModal(null)}>Close</Button>

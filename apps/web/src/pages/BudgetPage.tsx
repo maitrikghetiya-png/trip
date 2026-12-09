@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Calculator, DollarSign, Edit3, Filter, Plus } from 'lucide-react';
+import {
+  Calculator,
+  DollarSign,
+  Edit3,
+  Filter,
+  PiggyBank,
+  Plus,
+  Receipt,
+  Wallet,
+} from 'lucide-react';
 import { api } from '../lib/api';
 import type { BudgetSummary, Expense, ExpenseCategory, Trip } from '../types/domain';
 import {
@@ -7,8 +16,11 @@ import {
   Badge,
   Button,
   Card,
+  EmptyState,
   Input,
   Modal,
+  PageHeader,
+  ProgressBar,
   Select,
   Skeleton,
 } from '../components/ui/primitives';
@@ -132,7 +144,7 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
   };
 
   if (!activeTrip) {
-    return <Card className="text-center py-10 text-[#64748B]">Select a trip to view budget.</Card>;
+    return <Card className="py-10 text-center text-ink-500">Select a trip to view budget.</Card>;
   }
 
   const netRecoveryDelta = (Number(recoveryNewCost) || 0) - (Number(recoveryRefund) || 0);
@@ -140,22 +152,37 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
     ? Math.round((summary.remainingUsd - netRecoveryDelta) * 100) / 100
     : 0;
 
+  const utilizationTone: 'brand' | 'amber' | 'rose' = summary?.overBudget
+    ? 'rose'
+    : (summary?.utilizationPercent ?? 0) > 75
+      ? 'amber'
+      : 'brand';
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-2xl font-bold text-[#14213D]">Budget & Expense Tracker</h2>
-          <p className="text-xs text-[#64748B]">
-            Manage total trip budget, categorize & filter expenses, and inspect disruption cost impact for{' '}
-            <strong>{activeTrip.title}</strong>.
-          </p>
-        </div>
-        <Badge tone="amber">DEMO EXPENSES</Badge>
-      </div>
+      <PageHeader
+        eyebrow="Trip finance"
+        title="Budget & Expense Tracker"
+        description={`Manage total trip budget, categorize & filter expenses, and inspect disruption cost impact for ${activeTrip.title}.`}
+        icon={Wallet}
+        actions={<Badge tone="amber">DEMO EXPENSES</Badge>}
+      />
 
-      {error && <Alert tone="error">{error}</Alert>}
+      {error && (
+        <Alert tone="error" title="Something went wrong">
+          {error}
+        </Alert>
+      )}
       {statusMsg && <Alert tone="success">{statusMsg}</Alert>}
-      {loading && <Skeleton className="h-36 w-full" />}
+      {loading && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i}>
+              <Skeleton className="h-16 w-full" />
+            </Card>
+          ))}
+        </div>
+      )}
 
       {!loading && summary && (
         <>
@@ -167,8 +194,15 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
 
           {/* Set Total Budget + KPIs */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="space-y-2">
-              <div className="text-xs text-[#64748B]">Total Trip Budget</div>
+            <Card className="space-y-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-600">
+                  <Wallet className="h-4 w-4" />
+                </span>
+                <span className="text-xs font-medium uppercase tracking-wide text-ink-500">
+                  Total Trip Budget
+                </span>
+              </div>
               <form onSubmit={handleUpdateBudget} className="flex gap-2">
                 <Input
                   type="number"
@@ -182,76 +216,119 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
                 </Button>
               </form>
             </Card>
-            <Card>
-              <div className="text-xs text-[#64748B]">Actual Expenses</div>
-              <div className="text-2xl font-bold text-indigo-600 mt-1">${summary.spentUsd}</div>
-              <div className="text-xs text-[#64748B] mt-1">{summary.utilizationPercent}% used</div>
-            </Card>
-            <Card>
-              <div className="text-xs text-[#64748B]">Remaining Budget</div>
-              <div
-                className={`text-2xl font-bold mt-1 ${
-                  summary.remainingUsd < 0 ? 'text-rose-600' : 'text-green-600'
-                }`}
-              >
-                ${summary.remainingUsd}
+
+            <Card className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium uppercase tracking-wide text-ink-500">
+                  Actual Expenses
+                </span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-600">
+                  <Receipt className="h-4 w-4" />
+                </span>
+              </div>
+              <div>
+                <div className="text-3xl font-extrabold tracking-[-0.02em] text-ink-900">
+                  ${summary.spentUsd}
+                </div>
+                <div className="mt-1 text-xs text-ink-500">
+                  {summary.utilizationPercent}% of budget used
+                </div>
               </div>
             </Card>
-            <Card>
-              <div className="text-xs text-[#64748B]">Disruption Extra Cost</div>
-              <div
-                className={`text-2xl font-bold mt-1 ${
-                  summary.disruptionExtraCostUsd > 0 ? 'text-amber-600' : 'text-green-600'
-                }`}
-              >
-                {summary.disruptionExtraCostUsd >= 0
-                  ? `+$${summary.disruptionExtraCostUsd}`
-                  : `-$${Math.abs(summary.disruptionExtraCostUsd)}`}
+
+            <Card className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium uppercase tracking-wide text-ink-500">
+                  Remaining Budget
+                </span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-600">
+                  <PiggyBank className="h-4 w-4" />
+                </span>
               </div>
-              <div className="text-[11px] text-[#64748B] mt-1">
-                Orig ${summary.originalTransportUsd} → Rev ${summary.revisedTransportUsd}
+              <div>
+                <div
+                  className={`text-3xl font-extrabold tracking-[-0.02em] ${
+                    summary.remainingUsd < 0 ? 'text-rose-600' : 'text-emerald-600'
+                  }`}
+                >
+                  ${summary.remainingUsd}
+                </div>
+                <ProgressBar
+                  value={summary.utilizationPercent}
+                  tone={utilizationTone}
+                  className="mt-2.5"
+                />
+                <div className="mt-1.5 text-xs text-ink-500">
+                  {summary.overBudget
+                    ? 'Over budget — reduce spend to recover'
+                    : `${summary.utilizationPercent}% utilised`}
+                </div>
+              </div>
+            </Card>
+
+            <Card className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium uppercase tracking-wide text-ink-500">
+                  Disruption Extra Cost
+                </span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-100 bg-amber-50 text-amber-600">
+                  <Calculator className="h-4 w-4" />
+                </span>
+              </div>
+              <div>
+                <div
+                  className={`text-3xl font-extrabold tracking-[-0.02em] ${
+                    summary.disruptionExtraCostUsd > 0 ? 'text-amber-600' : 'text-emerald-600'
+                  }`}
+                >
+                  {summary.disruptionExtraCostUsd >= 0
+                    ? `+$${summary.disruptionExtraCostUsd}`
+                    : `-$${Math.abs(summary.disruptionExtraCostUsd)}`}
+                </div>
+                <div className="mt-1 text-xs text-ink-500">
+                  Orig ${summary.originalTransportUsd} → Rev ${summary.revisedTransportUsd}
+                </div>
               </div>
             </Card>
           </div>
 
           {/* Category Breakdown */}
-          <Card>
-            <div className="flex justify-between text-xs text-[#64748B] mb-2">
-              <span>Budget Utilization</span>
-              <span>{summary.utilizationPercent}% used</span>
-            </div>
-            <div className="h-3 w-full rounded-full bg-slate-100 overflow-hidden">
-              <div
-                className={`h-full transition-all ${
-                  summary.overBudget ? 'bg-rose-500' : 'bg-indigo-500'
+          <Card className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-semibold text-ink-900">Budget Utilization</h3>
+              <span
+                className={`text-sm font-semibold ${
+                  summary.overBudget ? 'text-rose-600' : 'text-ink-600'
                 }`}
-                style={{ width: `${Math.min(100, summary.utilizationPercent)}%` }}
-              />
+              >
+                {summary.utilizationPercent}% used
+              </span>
             </div>
+            <ProgressBar value={summary.utilizationPercent} tone={utilizationTone} />
 
-            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 mt-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
               {Object.entries(summary.byCategory).map(([cat, val]) => (
-                <div key={cat} className="rounded-lg border border-[#E2E8F0] bg-slate-50 p-2.5">
-                  <div className="text-[11px] text-[#64748B] capitalize">
+                <div key={cat} className="rounded-xl border border-ink-200 bg-ink-50 p-2.5">
+                  <div className="text-[11px] capitalize text-ink-500">
                     {cat === 'lodging' ? 'Hotel / Lodging' : cat.replace('_', ' ')}
                   </div>
-                  <div className="text-sm font-semibold text-[#14213D] mt-0.5">${val}</div>
+                  <div className="mt-0.5 text-sm font-semibold text-ink-900">${val}</div>
                 </div>
               ))}
             </div>
           </Card>
 
           {/* Recovery Cost Impact Simulator */}
-          <Card className="border-indigo-200 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
+          <Card className="space-y-4 border-brand-200">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-ink-900">
                 <Calculator className="h-4 w-4 text-cyan-600" /> Recovery Cost Impact Simulator
               </h3>
               <Badge tone="cyan">What-If Analysis</Badge>
             </div>
-            <div className="grid gap-4 sm:grid-cols-4 items-end">
+            <div className="grid items-end gap-4 sm:grid-cols-4">
               <div>
-                <label className="block text-xs text-[#64748B] mb-1">Replacement Fare (USD)</label>
+                <label className="mb-1 block text-xs text-ink-500">Replacement Fare (USD)</label>
                 <Input
                   type="number"
                   value={recoveryNewCost}
@@ -259,28 +336,28 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
                 />
               </div>
               <div>
-                <label className="block text-xs text-[#64748B] mb-1">Expected Refund (USD)</label>
+                <label className="mb-1 block text-xs text-ink-500">Expected Refund (USD)</label>
                 <Input
                   type="number"
                   value={recoveryRefund}
                   onChange={(e) => setRecoveryRefund(e.target.value)}
                 />
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3">
-                <div className="text-[11px] text-[#64748B]">Net Recovery Delta</div>
+              <div className="rounded-xl border border-ink-200 bg-ink-50 p-3">
+                <div className="text-[11px] text-ink-500">Net Recovery Delta</div>
                 <div
                   className={`text-base font-bold ${
-                    netRecoveryDelta <= 0 ? 'text-green-600' : 'text-amber-600'
+                    netRecoveryDelta <= 0 ? 'text-emerald-600' : 'text-amber-600'
                   }`}
                 >
                   {netRecoveryDelta <= 0 ? `-$${Math.abs(netRecoveryDelta)}` : `+$${netRecoveryDelta}`}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3">
-                <div className="text-[11px] text-[#64748B]">Projected Remaining</div>
+              <div className="rounded-xl border border-ink-200 bg-ink-50 p-3">
+                <div className="text-[11px] text-ink-500">Projected Remaining</div>
                 <div
                   className={`text-base font-bold ${
-                    projectedRemaining < 0 ? 'text-rose-600' : 'text-green-600'
+                    projectedRemaining < 0 ? 'text-rose-600' : 'text-emerald-600'
                   }`}
                 >
                   ${projectedRemaining}
@@ -292,12 +369,15 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
           {/* Add Expense + Filterable Expense Ledger */}
           <div className="grid gap-6 lg:grid-cols-3">
             <Card>
-              <h3 className="text-base font-semibold text-[#14213D] mb-3 flex items-center gap-2">
-                <Plus className="h-4 w-4 text-indigo-600" /> Add Expense
+              <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-ink-900">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                  <Plus className="h-4 w-4" />
+                </span>
+                Add Expense
               </h3>
               <form onSubmit={handleAddExpense} className="space-y-3">
                 <div>
-                  <label className="block text-xs text-[#64748B] mb-1">Category</label>
+                  <label className="mb-1 block text-xs text-ink-500">Category</label>
                   <Select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
@@ -311,7 +391,7 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
                   </Select>
                 </div>
                 <div>
-                  <label className="block text-xs text-[#64748B] mb-1">Description</label>
+                  <label className="mb-1 block text-xs text-ink-500">Description</label>
                   <Input
                     required
                     value={description}
@@ -321,7 +401,7 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-xs text-[#64748B] mb-1">Amount (USD)</label>
+                    <label className="mb-1 block text-xs text-ink-500">Amount (USD)</label>
                     <Input
                       type="number"
                       step="0.01"
@@ -331,7 +411,7 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-[#64748B] mb-1">Paid By</label>
+                    <label className="mb-1 block text-xs text-ink-500">Paid By</label>
                     <Input required value={paidBy} onChange={(e) => setPaidBy(e.target.value)} />
                   </div>
                 </div>
@@ -342,11 +422,11 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
               </form>
             </Card>
 
-            <Card className="lg:col-span-2 space-y-4">
+            <Card className="space-y-4 lg:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-base font-semibold text-[#14213D]">Expense Ledger</h3>
+                <h3 className="text-base font-semibold text-ink-900">Expense Ledger</h3>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Filter className="h-3.5 w-3.5 text-[#64748B]" />
+                  <Filter className="h-3.5 w-3.5 text-ink-400" />
                   <Select
                     className="w-36"
                     value={filterCategory}
@@ -379,19 +459,21 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
               </div>
 
               {summary.expenses.length === 0 ? (
-                <div className="text-sm text-[#64748B] py-8 text-center">
-                  No expenses match the selected filters.
-                </div>
+                <EmptyState
+                  icon={Receipt}
+                  title="No expenses to show"
+                  description="No expenses match the selected filters. Record a new expense or clear the filters to see your ledger."
+                />
               ) : (
                 <div className="space-y-2">
                   {summary.expenses.map((exp) => (
                     <div
                       key={exp.id}
-                      className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-slate-50 px-3.5 py-2.5"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-200 bg-ink-50 px-3.5 py-2.5 transition-colors hover:border-brand-200 hover:bg-brand-50/40"
                     >
-                      <div>
-                        <div className="text-sm font-medium text-[#14213D]">{exp.description}</div>
-                        <div className="text-xs text-[#64748B]">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-ink-900">{exp.description}</div>
+                        <div className="text-xs text-ink-500">
                           <span className="capitalize">
                             {exp.category === 'lodging' ? 'Hotel / Lodging' : exp.category.replace('_', ' ')}
                           </span>{' '}
@@ -399,7 +481,7 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="text-sm font-semibold text-green-600">${exp.amountUsd}</span>
+                        <span className="text-sm font-semibold text-emerald-600">${exp.amountUsd}</span>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -426,7 +508,7 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
       >
         <form onSubmit={handleSaveEdit} className="space-y-3">
           <div>
-            <label className="block text-xs text-[#64748B] mb-1">Category</label>
+            <label className="mb-1 block text-xs text-ink-500">Category</label>
             <Select
               value={editCategory}
               onChange={(e) => setEditCategory(e.target.value as ExpenseCategory)}
@@ -440,11 +522,11 @@ export function BudgetPage({ activeTrip }: { activeTrip?: Trip }) {
             </Select>
           </div>
           <div>
-            <label className="block text-xs text-[#64748B] mb-1">Description</label>
+            <label className="mb-1 block text-xs text-ink-500">Description</label>
             <Input required value={editDesc} onChange={(e) => setEditDesc(e.target.value)} />
           </div>
           <div>
-            <label className="block text-xs text-[#64748B] mb-1">Amount (USD)</label>
+            <label className="mb-1 block text-xs text-ink-500">Amount (USD)</label>
             <Input
               type="number"
               step="0.01"

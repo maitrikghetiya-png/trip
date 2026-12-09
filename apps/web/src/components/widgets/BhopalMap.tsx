@@ -50,7 +50,7 @@ export function BhopalMap({ className = '' }: { className?: string }) {
     const pin = L.divIcon({
       className: 'tp-map-pin',
       html:
-        '<span style="display:block;width:18px;height:18px;border-radius:9999px;background:#4F46E5;border:3px solid #FFFFFF;box-shadow:0 2px 6px rgba(20,33,61,0.45)"></span>',
+        '<span style="display:block;width:18px;height:18px;border-radius:9999px;background:#0D7F6C;border:3px solid #FFFFFF;box-shadow:0 2px 6px rgba(15,23,42,0.45)"></span>',
       iconSize: [18, 18],
       iconAnchor: [9, 9],
     });
@@ -84,7 +84,7 @@ export function BhopalMap({ className = '' }: { className?: string }) {
       ref={containerRef}
       // `relative z-0` creates a stacking context so the map's panes never
       // cover the sticky page header; `overflow-hidden` keeps tiles inside.
-      className={`relative z-0 w-full overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#EEF2F7] ${className}`}
+      className={`relative z-0 w-full overflow-hidden rounded-xl border border-ink-200 bg-ink-50 ${className}`}
       aria-label="Interactive OpenStreetMap of Bhopal, Madhya Pradesh, India"
     />
   );

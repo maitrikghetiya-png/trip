@@ -166,7 +166,7 @@ export function CityAutocomplete({
       {label && (
         <label
           htmlFor={inputId}
-          className={clsx('block text-xs font-medium mb-1.5', light ? 'text-[#64748B]' : 'text-slate-300')}
+          className={clsx('block text-xs font-medium mb-1.5', light ? 'text-ink-500' : 'text-slate-300')}
         >
           {label}
         </label>
@@ -175,7 +175,7 @@ export function CityAutocomplete({
         <MapPin
           className={clsx(
             'pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2',
-            light ? 'text-[#94A3B8]' : 'text-slate-500'
+            light ? 'text-ink-400' : 'text-slate-500'
           )}
         />
         <input
@@ -197,14 +197,14 @@ export function CityAutocomplete({
           className={clsx(
             'w-full rounded-xl border pl-9 pr-9 py-2.5 text-sm transition focus:outline-none focus:ring-2 disabled:opacity-50',
             light
-              ? 'border-[#E2E8F0] bg-white text-[#14213D] placeholder-[#94A3B8] focus:border-indigo-500 focus:ring-indigo-500/25'
+              ? 'border-ink-200 bg-white text-ink-900 placeholder-ink-400 focus:border-brand-500 focus:ring-brand-500/25'
               : 'rounded-lg border-slate-700 bg-slate-950 py-2 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500'
           )}
         />
         <ChevronDown
           className={clsx(
             'pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2',
-            light ? 'text-[#94A3B8]' : 'text-slate-500'
+            light ? 'text-ink-400' : 'text-slate-500'
           )}
         />
       </div>
@@ -216,7 +216,7 @@ export function CityAutocomplete({
           className={clsx(
             'absolute z-50 mt-1.5 max-h-72 w-full overflow-auto rounded-xl border py-1',
             light
-              ? 'border-[#E2E8F0] bg-white shadow-[0_12px_32px_-12px_rgba(20,33,61,0.22)]'
+              ? 'border-ink-200 bg-white shadow-[0_12px_32px_-12px_rgba(15,23,42,0.22)]'
               : 'border-slate-700 bg-slate-900 shadow-xl shadow-black/50'
           )}
         >
@@ -242,10 +242,10 @@ export function CityAutocomplete({
               )}
             >
               <div className="min-w-0">
-                <div className={clsx('font-medium', light ? 'text-[#14213D]' : 'text-slate-100')}>
+                <div className={clsx('font-medium', light ? 'text-ink-900' : 'text-slate-100')}>
                   {city.name}
                 </div>
-                <div className={clsx('text-xs', light ? 'text-[#64748B]' : 'text-slate-400')}>
+                <div className={clsx('text-xs', light ? 'text-ink-500' : 'text-slate-400')}>
                   {city.state}, {city.country}
                 </div>
               </div>
@@ -267,7 +267,7 @@ export function CityAutocomplete({
                     className={clsx(
                       'rounded px-1.5 py-0.5 text-[10px] font-medium border',
                       light
-                        ? 'border-[#E2E8F0] bg-slate-100 text-[#475569]'
+                        ? 'border-ink-200 bg-ink-100 text-ink-600'
                         : 'border-slate-600 bg-slate-800 text-slate-300'
                     )}
                   >
@@ -278,7 +278,7 @@ export function CityAutocomplete({
             </li>
           ))}
           {showEmpty && (
-            <li className={clsx('px-3 py-2 text-xs', light ? 'text-[#64748B]' : 'text-slate-500')}>
+            <li className={clsx('px-3 py-2 text-xs', light ? 'text-ink-500' : 'text-slate-500')}>
               No matching Indian city found. Check the spelling or try a nearby larger city.
             </li>
           )}

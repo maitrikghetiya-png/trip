@@ -5,19 +5,19 @@ import { ModeIcon, formatDuration } from './ModeIcon';
 export function RouteMap({ segments }: { segments: Segment[] }) {
   if (segments.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-slate-50 p-6 text-center text-xs text-[#64748B]">
+      <div className="rounded-xl border border-dashed border-ink-200 bg-ink-50 p-6 text-center text-xs text-ink-500">
         Add transport segments to visualize the multi-modal route map.
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-[#E2E8F0] bg-[#EEF2F7] p-5 overflow-x-auto">
+    <div className="rounded-2xl border border-ink-200 bg-ink-50 p-5 overflow-x-auto">
       <div className="flex items-center justify-between mb-4">
-        <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+        <span className="text-xs font-semibold uppercase tracking-wider text-brand-600">
           Multi-Modal Route Map
         </span>
-        <span className="text-[11px] text-[#64748B]">
+        <span className="text-[11px] text-ink-500">
           {segments.length} leg{segments.length === 1 ? '' : 's'}
         </span>
       </div>
@@ -35,7 +35,7 @@ export function RouteMap({ segments }: { segments: Segment[] }) {
                   <div className="h-9 w-9 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
                     <MapPin className="h-4 w-4" />
                   </div>
-                  <span className="text-[11px] font-medium text-[#14213D] mt-1.5 max-w-[150px] truncate text-center">
+                  <span className="text-[11px] font-medium text-ink-900 mt-1.5 max-w-[150px] truncate text-center">
                     {seg.origin}
                   </span>
                 </div>
@@ -54,7 +54,7 @@ export function RouteMap({ segments }: { segments: Segment[] }) {
                 >
                   <ModeIcon mode={seg.mode} className="h-3.5 w-3.5" />
                   <span>{seg.carrierCode}</span>
-                  <span className="text-[#64748B]">· {formatDuration(seg.durationMinutes)}</span>
+                  <span className="text-ink-500">· {formatDuration(seg.durationMinutes)}</span>
                 </div>
                 <div
                   className={`h-0.5 w-36 mt-1.5 ${
@@ -71,7 +71,7 @@ export function RouteMap({ segments }: { segments: Segment[] }) {
                       ? 'bg-rose-50 border-rose-200 text-rose-600'
                       : isRecovered
                         ? 'bg-green-50 border-green-200 text-green-600'
-                        : 'bg-slate-100 border-slate-300 text-[#14213D]'
+                        : 'bg-ink-100 border-ink-200 text-ink-900'
                   }`}
                 >
                   {isBad ? (
@@ -82,7 +82,7 @@ export function RouteMap({ segments }: { segments: Segment[] }) {
                     <MapPin className="h-4 w-4" />
                   )}
                 </div>
-                <span className="text-[11px] font-medium text-[#14213D] mt-1.5 max-w-[150px] truncate text-center">
+                <span className="text-[11px] font-medium text-ink-900 mt-1.5 max-w-[150px] truncate text-center">
                   {seg.destination}
                 </span>
               </div>

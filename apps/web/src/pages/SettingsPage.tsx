@@ -1,6 +1,14 @@
 import { useState } from 'react';
-import { Bell, CheckCircle2, Globe, Sliders, User } from 'lucide-react';
-import { Alert, Badge, Button, Card, Input, Select } from '../components/ui/primitives';
+import { Bell, CheckCircle2, Globe, Settings, Sliders, User } from 'lucide-react';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Input,
+  PageHeader,
+  Select,
+} from '../components/ui/primitives';
 
 export interface UserSettings {
   name: string;
@@ -36,6 +44,12 @@ function loadSettings(): UserSettings {
   return DEFAULT_SETTINGS;
 }
 
+const labelClass = 'mb-1.5 block text-xs font-semibold text-ink-600';
+const hintClass = 'mt-1.5 text-[11px] leading-snug text-ink-400';
+const checkboxClass = 'h-4 w-4 shrink-0 cursor-pointer rounded accent-brand-600';
+const toggleRowClass =
+  'flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-ink-200 bg-white px-3.5 py-3 transition-colors hover:border-brand-200 hover:bg-brand-50/40';
+
 export function SettingsPage() {
   const [settings, setSettings] = useState<UserSettings>(loadSettings);
   const [saved, setSaved] = useState(false);
@@ -48,62 +62,81 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-2xl font-bold text-[#14213D]">Settings</h2>
-          <p className="text-sm text-[#64748B]">
-            Manage your traveler profile, currency, routing preferences, and alert rules.
-          </p>
-        </div>
-        <Badge tone="indigo">Local Profile</Badge>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        eyebrow="Workspace"
+        title="Settings"
+        description="Manage your traveler profile, currency, routing preferences, and alert rules."
+        icon={Settings}
+        actions={<Badge tone="brand">Local Profile</Badge>}
+      />
 
       {saved && (
         <Alert tone="success" title="Settings Saved">
-          Your Yatra preferences have been updated.
+          Your Yasta preferences have been updated.
         </Alert>
       )}
 
-      <form onSubmit={handleSave} className="space-y-5">
-        <Card className="space-y-4">
-          <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
-            <User className="h-4 w-4 text-indigo-600" /> Profile
+      <form onSubmit={handleSave} className="space-y-6">
+        <Card className="space-y-5">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-ink-900">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-600">
+              <User className="h-4 w-4" />
+            </span>
+            Profile
           </h3>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Full Name</label>
+              <label className={labelClass} htmlFor="settings-name">
+                Full Name
+              </label>
               <Input
+                id="settings-name"
                 value={settings.name}
                 onChange={(e) => setSettings({ ...settings, name: e.target.value })}
               />
+              <p className={hintClass}>Shown on shared itineraries and comments.</p>
             </div>
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Email</label>
+              <label className={labelClass} htmlFor="settings-email">
+                Email
+              </label>
               <Input
+                id="settings-email"
                 type="email"
                 value={settings.email}
                 onChange={(e) => setSettings({ ...settings, email: e.target.value })}
               />
+              <p className={hintClass}>Used for group invites and trip notifications.</p>
             </div>
           </div>
           <div>
-            <label className="block text-xs text-[#64748B] mb-1">Home Airport / Rail Hub</label>
+            <label className={labelClass} htmlFor="settings-hub">
+              Home Airport / Rail Hub
+            </label>
             <Input
+              id="settings-hub"
               value={settings.homeHub}
               onChange={(e) => setSettings({ ...settings, homeHub: e.target.value })}
             />
+            <p className={hintClass}>Your default origin when planning new routes.</p>
           </div>
         </Card>
 
-        <Card className="space-y-4">
-          <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
-            <Globe className="h-4 w-4 text-cyan-600" /> Currency & Travel Preferences
+        <Card className="space-y-5">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-ink-900">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-cyan-100 bg-cyan-50 text-cyan-600">
+              <Globe className="h-4 w-4" />
+            </span>
+            Currency & Travel Preferences
           </h3>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Display Currency</label>
+              <label className={labelClass} htmlFor="settings-currency">
+                Display Currency
+              </label>
               <Select
+                id="settings-currency"
                 value={settings.currency}
                 onChange={(e) =>
                   setSettings({ ...settings, currency: e.target.value as UserSettings['currency'] })
@@ -114,10 +147,14 @@ export function SettingsPage() {
                 <option value="GBP">GBP (£)</option>
                 <option value="JPY">JPY (¥)</option>
               </Select>
+              <p className={hintClass}>Applied to budgets and cost comparisons.</p>
             </div>
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Default Transport Mode</label>
+              <label className={labelClass} htmlFor="settings-mode">
+                Default Transport Mode
+              </label>
               <Select
+                id="settings-mode"
                 value={settings.preferredMode}
                 onChange={(e) =>
                   setSettings({
@@ -131,45 +168,54 @@ export function SettingsPage() {
                 <option value="mixed">Mixed Multi-Modal</option>
                 <option value="bus">Express Coach</option>
               </Select>
+              <p className={hintClass}>Preferred mode used to rank route options.</p>
             </div>
           </div>
 
-          <label className="flex items-center gap-2.5 text-sm text-[#14213D] cursor-pointer pt-1">
+          <label className={`${toggleRowClass} mt-1`}>
+            <span className="flex items-center gap-2.5 text-sm text-ink-700">
+              <Sliders className="h-4 w-4 shrink-0 text-brand-600" />
+              Prioritize lower CO2 rail alternatives in SmartRoute Recovery
+            </span>
             <input
               type="checkbox"
               checked={settings.ecoPriority}
               onChange={(e) => setSettings({ ...settings, ecoPriority: e.target.checked })}
-              className="h-4 w-4 rounded border-[#E2E8F0] bg-white text-indigo-600"
+              className={checkboxClass}
             />
-            <Sliders className="h-4 w-4 text-green-600" />
-            Prioritize lower CO2 rail alternatives in SmartRoute Recovery
           </label>
         </Card>
 
         <Card className="space-y-3">
-          <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
-            <Bell className="h-4 w-4 text-amber-600" /> Notifications
+          <h3 className="flex items-center gap-2 text-base font-semibold text-ink-900">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-100 bg-amber-50 text-amber-600">
+              <Bell className="h-4 w-4" />
+            </span>
+            Notifications
           </h3>
-          {[
-            ['notifyDisruptions', 'Disruption & missed-connection alerts'],
-            ['notifyBudgetAlerts', 'Budget threshold & recovery cost impact alerts'],
-            ['notifyGroupVotes', 'Group trip votes and comment notifications'],
-          ].map(([key, label]) => (
-            <label key={key} className="flex items-center gap-2.5 text-sm text-[#14213D] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={Boolean(settings[key as keyof UserSettings])}
-                onChange={(e) =>
-                  setSettings({ ...settings, [key]: e.target.checked })
-                }
-                className="h-4 w-4 rounded border-[#E2E8F0] bg-white text-indigo-600"
-              />
-              {label}
-            </label>
-          ))}
+          <div className="space-y-2.5">
+            {[
+              ['notifyDisruptions', 'Disruption & missed-connection alerts'],
+              ['notifyBudgetAlerts', 'Budget threshold & recovery cost impact alerts'],
+              ['notifyGroupVotes', 'Group trip votes and comment notifications'],
+            ].map(([key, label]) => (
+              <label key={key} className={toggleRowClass}>
+                <span className="text-sm text-ink-700">{label}</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings[key as keyof UserSettings])}
+                  onChange={(e) =>
+                    setSettings({ ...settings, [key]: e.target.checked })
+                  }
+                  className={checkboxClass}
+                />
+              </label>
+            ))}
+          </div>
         </Card>
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <span className="text-[11px] text-ink-400">Saved to this device only.</span>
           <Button type="submit">
             <CheckCircle2 className="h-4 w-4" /> Save Settings
           </Button>

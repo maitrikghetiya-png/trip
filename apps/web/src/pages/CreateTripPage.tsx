@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Calendar, Compass, DollarSign, PlusCircle, Users } from 'lucide-react';
+import { Calendar, Compass, DollarSign, PlusCircle, Route, Users } from 'lucide-react';
 import type { TransportMode } from '../types/domain';
-import { Alert, Badge, Button, Card, Input } from '../components/ui/primitives';
+import { Alert, Badge, Button, Card, Input, PageHeader } from '../components/ui/primitives';
 import { CityAutocomplete, formatCityIdentifiers, type CitySuggestion } from '../components/ui/CityAutocomplete';
 import { ModeIcon } from '../components/widgets/ModeIcon';
 
@@ -81,149 +81,170 @@ export function CreateTripPage({
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-2xl font-bold text-[#14213D] flex items-center gap-2">
-            <Compass className="h-6 w-6 text-indigo-600" />
-            Create New Trip
-          </h2>
-          <p className="text-sm text-[#64748B] mt-0.5">
-            Plan a multi-modal journey with built-in SmartRoute disruption protection.
-          </p>
-        </div>
-        <Badge tone="emerald">Live Providers</Badge>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        eyebrow="Plan a journey"
+        title="Create New Trip"
+        description="Plan a multi-modal journey with built-in SmartRoute disruption protection."
+        icon={Compass}
+        actions={<Badge tone="emerald">Live Providers</Badge>}
+      />
 
       {error && <Alert tone="error" title="Could not create trip">{error}</Alert>}
 
-      <Card className="p-6">
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-xs font-medium text-[#64748B] mb-1.5">
-              Trip Name (optional)
-            </label>
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Winter European Partner Tour"
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
+      <Card className="p-5 sm:p-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <section className="space-y-4">
+            <SectionHeading icon={Compass} title="Trip Overview" />
             <div>
-              <CityAutocomplete
-                label="Origin"
-                required
-                value={origin}
-                onChange={(v) => {
-                  setOrigin(v);
-                  setOriginCity(null);
-                }}
-                onSelect={(city) => setOriginCity(city)}
-                onClear={() => setOriginCity(null)}
-                placeholder="Search a city (e.g. Bengaluru)"
-              />
-              {originCity && (
-                <p className="mt-1 text-[11px] text-green-600">
-                  Selected: {originCity.displayName}
-                  {formatCityIdentifiers(originCity) ? ` · ${formatCityIdentifiers(originCity)}` : ''}
-                </p>
-              )}
-            </div>
-            <div>
-              <CityAutocomplete
-                label="Destination"
-                required
-                value={destination}
-                onChange={(v) => {
-                  setDestination(v);
-                  setDestinationCity(null);
-                }}
-                onSelect={(city) => setDestinationCity(city)}
-                onClear={() => setDestinationCity(null)}
-                placeholder="Search a city (e.g. Goa)"
-              />
-              {destinationCity && (
-                <p className="mt-1 text-[11px] text-green-600">
-                  Selected: {destinationCity.displayName}
-                  {formatCityIdentifiers(destinationCity)
-                    ? ` · ${formatCityIdentifiers(destinationCity)}`
-                    : ''}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-[#64748B] mb-1.5 flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-indigo-600" /> Departure Date
+              <label htmlFor="trip-name" className="mb-1.5 block text-xs font-medium text-ink-500">
+                Trip Name (optional)
               </label>
               <Input
-                type="date"
-                required
-                value={departureDate}
-                onChange={(e) => setDepartureDate(e.target.value)}
+                id="trip-name"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Winter European Partner Tour"
               />
+              <p className="mt-1 text-[11px] text-ink-400">
+                Leave blank and we&apos;ll name it after your route.
+              </p>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-[#64748B] mb-1.5 flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-indigo-600" /> Return Date
-              </label>
-              <Input
-                type="date"
-                required
-                value={returnDate}
-                onChange={(e) => setReturnDate(e.target.value)}
-              />
-            </div>
-          </div>
+          </section>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-[#64748B] mb-1.5 flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-indigo-600" /> Number of Travelers
-              </label>
-              <Input
-                type="number"
-                min={1}
-                max={20}
-                required
-                value={travelers}
-                onChange={(e) => setTravelers(e.target.value)}
-              />
+          <section className="space-y-4 border-t border-ink-200 pt-6">
+            <SectionHeading icon={Compass} title="Route" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <CityAutocomplete
+                  label="Origin"
+                  required
+                  value={origin}
+                  onChange={(v) => {
+                    setOrigin(v);
+                    setOriginCity(null);
+                  }}
+                  onSelect={(city) => setOriginCity(city)}
+                  onClear={() => setOriginCity(null)}
+                  placeholder="Search a city (e.g. Bengaluru)"
+                />
+                {originCity && (
+                  <p className="mt-1 text-[11px] font-medium text-emerald-600">
+                    Selected: {originCity.displayName}
+                    {formatCityIdentifiers(originCity) ? ` · ${formatCityIdentifiers(originCity)}` : ''}
+                  </p>
+                )}
+              </div>
+              <div>
+                <CityAutocomplete
+                  label="Destination"
+                  required
+                  value={destination}
+                  onChange={(v) => {
+                    setDestination(v);
+                    setDestinationCity(null);
+                  }}
+                  onSelect={(city) => setDestinationCity(city)}
+                  onClear={() => setDestinationCity(null)}
+                  placeholder="Search a city (e.g. Goa)"
+                />
+                {destinationCity && (
+                  <p className="mt-1 text-[11px] font-medium text-emerald-600">
+                    Selected: {destinationCity.displayName}
+                    {formatCityIdentifiers(destinationCity)
+                      ? ` · ${formatCityIdentifiers(destinationCity)}`
+                      : ''}
+                  </p>
+                )}
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-[#64748B] mb-1.5 flex items-center gap-1.5">
-                <DollarSign className="h-3.5 w-3.5 text-green-600" /> Budget Preference (USD)
-              </label>
-              <Input
-                type="number"
-                min={50}
-                required
-                value={budgetUsd}
-                onChange={(e) => setBudgetUsd(e.target.value)}
-              />
-            </div>
-          </div>
+          </section>
 
-          <div>
-            <label className="block text-xs font-medium text-[#64748B] mb-2">
-              Transport Preferences
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <section className="space-y-4 border-t border-ink-200 pt-6">
+            <SectionHeading icon={Calendar} title="Dates & Travelers" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="departure-date"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ink-500"
+                >
+                  <Calendar className="h-3.5 w-3.5 text-brand-600" /> Departure Date
+                </label>
+                <Input
+                  id="departure-date"
+                  type="date"
+                  required
+                  value={departureDate}
+                  onChange={(e) => setDepartureDate(e.target.value)}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="return-date"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ink-500"
+                >
+                  <Calendar className="h-3.5 w-3.5 text-brand-600" /> Return Date
+                </label>
+                <Input
+                  id="return-date"
+                  type="date"
+                  required
+                  value={returnDate}
+                  onChange={(e) => setReturnDate(e.target.value)}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="travelers"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ink-500"
+                >
+                  <Users className="h-3.5 w-3.5 text-brand-600" /> Number of Travelers
+                </label>
+                <Input
+                  id="travelers"
+                  type="number"
+                  min={1}
+                  max={20}
+                  required
+                  value={travelers}
+                  onChange={(e) => setTravelers(e.target.value)}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="budget-usd"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ink-500"
+                >
+                  <DollarSign className="h-3.5 w-3.5 text-emerald-600" /> Budget Preference (USD)
+                </label>
+                <Input
+                  id="budget-usd"
+                  type="number"
+                  min={50}
+                  required
+                  value={budgetUsd}
+                  onChange={(e) => setBudgetUsd(e.target.value)}
+                />
+                <p className="mt-1 text-[11px] text-ink-400">Used to rank options by value.</p>
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-4 border-t border-ink-200 pt-6">
+            <SectionHeading icon={Route} title="Transport Preferences" />
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {(['flight', 'train', 'bus', 'mixed'] as TransportMode[]).map((mode) => {
                 const active = preferredModes.includes(mode);
                 return (
                   <button
                     key={mode}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => toggleMode(mode)}
-                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium capitalize transition cursor-pointer ${
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium capitalize transition-colors cursor-pointer ${
                       active
-                        ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
-                        : 'border-[#E2E8F0] bg-slate-50 text-[#64748B] hover:border-slate-300'
+                        ? 'border-brand-500 bg-brand-50 text-brand-700'
+                        : 'border-ink-200 bg-white text-ink-500 hover:border-brand-300 hover:text-ink-900'
                     }`}
                   >
                     <ModeIcon mode={mode} className="h-4 w-4" />
@@ -232,9 +253,9 @@ export function CreateTripPage({
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E2E8F0]">
+          <div className="flex items-center justify-end gap-3 border-t border-ink-200 pt-5">
             <Button type="button" variant="ghost" onClick={onCancel}>
               Cancel
             </Button>
@@ -245,6 +266,23 @@ export function CreateTripPage({
           </div>
         </form>
       </Card>
+    </div>
+  );
+}
+
+function SectionHeading({
+  icon: Icon,
+  title,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+}) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+        <Icon className="h-4 w-4" />
+      </span>
+      <h2 className="text-sm font-semibold text-ink-900">{title}</h2>
     </div>
   );
 }

@@ -17,8 +17,26 @@ import type {
   Trip,
   TripComment,
 } from '../types/domain';
-import { Alert, Badge, Button, Card, Input, Select, Skeleton } from '../components/ui/primitives';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  PageHeader,
+  Select,
+  Skeleton,
+} from '../components/ui/primitives';
 import { ModeIcon } from '../components/widgets/ModeIcon';
+
+/* Tasteful, role-driven avatar tones so collaborator chips read as a set
+ * rather than a rainbow of raw data colours. */
+const avatarTone: Record<Collaborator['role'], string> = {
+  organizer: 'bg-brand-600 text-white ring-brand-100',
+  traveler: 'bg-ink-800 text-white ring-ink-200',
+  viewer: 'bg-ink-100 text-ink-600 ring-ink-200',
+};
 
 export function CollaborationPage({
   activeTrip,
@@ -121,7 +139,7 @@ export function CollaborationPage({
 
   const handleShareItinerary = async () => {
     if (!activeTrip) return;
-    const shareText = `Yatra Shared Itinerary (DEMO MODE): ${activeTrip.title} (${activeTrip.origin} -> ${activeTrip.destination}, ${activeTrip.startDate} to ${activeTrip.endDate})`;
+    const shareText = `Yasta Shared Itinerary (DEMO MODE): ${activeTrip.title} (${activeTrip.origin} -> ${activeTrip.destination}, ${activeTrip.startDate} to ${activeTrip.endDate})`;
     try {
       await navigator.clipboard.writeText(shareText);
       setShareMsg('Copied demo shareable itinerary summary to clipboard.');
@@ -158,26 +176,39 @@ export function CollaborationPage({
   };
 
   if (!activeTrip) {
-    return <Card className="text-center py-10 text-[#64748B]">Select a trip to collaborate.</Card>;
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Collaboration"
+          title="Group Trip Collaboration"
+          description="Align members, capture preferences, and reach a decision together."
+          icon={Users}
+        />
+        <EmptyState
+          icon={Users}
+          title="No trip selected"
+          description="Select a trip to collaborate with your group."
+        />
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-[#14213D]">Group Trip Collaboration</h2>
-          <p className="text-xs text-[#64748B]">
-            Members, preferences, shared itinerary, alternative voting, and owner final approval for{' '}
-            <strong>{activeTrip.title}</strong>.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge tone="amber">DEMO COLLABORATION MODE</Badge>
-          <Button size="sm" variant="secondary" onClick={handleShareItinerary}>
-            <Share2 className="h-3.5 w-3.5" /> Share Itinerary
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Collaboration"
+        title="Group Trip Collaboration"
+        description={`Members, preferences, shared itinerary, alternative voting, and owner final approval for ${activeTrip.title}.`}
+        icon={Users}
+        actions={
+          <>
+            <Badge tone="amber">DEMO COLLABORATION MODE</Badge>
+            <Button size="sm" variant="secondary" onClick={handleShareItinerary}>
+              <Share2 className="h-3.5 w-3.5" /> Share Itinerary
+            </Button>
+          </>
+        }
+      />
 
       {demoNotice && <Alert tone="info">{demoNotice}</Alert>}
       {shareMsg && <Alert tone="success">{shareMsg}</Alert>}
@@ -188,43 +219,55 @@ export function CollaborationPage({
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Members & Preferences */}
           <Card className="space-y-4">
-            <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
-              <Users className="h-4 w-4 text-indigo-600" /> Members & Preferences ({collaborators.length})
+            <h3 className="flex items-center gap-2 text-base font-semibold text-ink-900">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-600">
+                <Users className="h-4 w-4" />
+              </span>
+              Members & Preferences
+              <span className="ml-auto text-xs font-medium text-ink-400">
+                {collaborators.length}
+              </span>
             </h3>
+
             <div className="space-y-2.5">
               {collaborators.map((c) => (
                 <div
                   key={c.id}
-                  className="rounded-lg border border-[#E2E8F0] bg-slate-50 p-3 space-y-1.5"
+                  className="rounded-xl border border-ink-200 bg-ink-50/60 p-3 transition-colors hover:border-brand-200 hover:bg-brand-50/40"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div
-                        className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                        style={{ backgroundColor: c.avatarColor }}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-2 ${avatarTone[c.role]}`}
                       >
                         {c.name.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div>
-                        <div className="text-sm font-medium text-[#14213D]">{c.name}</div>
-                        <div className="text-[11px] text-[#64748B]">{c.email}</div>
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold text-ink-900">
+                          {c.name}
+                        </div>
+                        <div className="truncate text-[11px] text-ink-500">{c.email}</div>
                       </div>
                     </div>
-                    <Badge tone={c.role === 'organizer' ? 'indigo' : 'slate'}>
+                    <Badge tone={c.role === 'organizer' ? 'brand' : 'slate'}>
                       {c.role === 'organizer' ? 'Owner' : c.role}
                     </Badge>
                   </div>
                   {c.preferences && (
-                    <div className="text-[11px] text-cyan-600 bg-slate-50 rounded px-2 py-1 border border-[#E2E8F0]">
-                      Prefs: {c.preferences}
+                    <div className="mt-2.5 rounded-lg border border-ink-200 bg-white px-2.5 py-1.5 text-[11px] leading-snug text-ink-600">
+                      <span className="font-semibold text-ink-500">Preferences · </span>
+                      {c.preferences}
                     </div>
                   )}
                 </div>
               ))}
             </div>
 
-            <form onSubmit={handleInvite} className="space-y-2.5 pt-3 border-t border-[#E2E8F0]">
-              <div className="text-xs font-semibold text-[#64748B] flex items-center gap-1.5">
+            <form
+              onSubmit={handleInvite}
+              className="space-y-2.5 border-t border-ink-200 pt-4"
+            >
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-500">
                 <UserPlus className="h-3.5 w-3.5" /> Invite Member
               </div>
               <Input
@@ -254,32 +297,39 @@ export function CollaborationPage({
                 <option value="viewer">Viewer</option>
               </Select>
               <Button type="submit" size="sm" className="w-full" disabled={submitting}>
-                Add Member
+                <UserPlus className="h-3.5 w-3.5" /> Add Member
               </Button>
             </form>
           </Card>
 
           {/* Shared Itinerary + Voting + Owner Approval */}
-          <div className="lg:col-span-2 space-y-6">
-            <Card className="space-y-3">
-              <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
-                <Route className="h-4 w-4 text-indigo-600" /> Shared Itinerary
+          <div className="space-y-6 lg:col-span-2">
+            <Card className="space-y-4">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-ink-900">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-600">
+                  <Route className="h-4 w-4" />
+                </span>
+                Shared Itinerary
               </h3>
               {activeTrip.segments.length === 0 ? (
-                <div className="text-xs text-[#64748B] py-4">No itinerary legs yet.</div>
+                <EmptyState
+                  icon={Route}
+                  title="No itinerary legs yet"
+                  description="Add travel legs to share the route with your group."
+                />
               ) : (
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid gap-2.5 sm:grid-cols-2">
                   {activeTrip.segments.map((seg) => (
                     <div
                       key={seg.id}
-                      className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3 flex items-center gap-2.5"
+                      className="flex items-center gap-2.5 rounded-xl border border-ink-200 bg-ink-50/60 p-3 transition-colors hover:border-brand-200"
                     >
-                      <ModeIcon mode={seg.mode} className="h-4 w-4 text-indigo-600 shrink-0" />
+                      <ModeIcon mode={seg.mode} className="h-4 w-4 shrink-0 text-brand-600" />
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[#14213D] truncate">
+                        <div className="truncate text-xs font-semibold text-ink-900">
                           {seg.origin} → {seg.destination}
                         </div>
-                        <div className="text-[11px] text-[#64748B]">
+                        <div className="truncate text-[11px] text-ink-500">
                           {seg.carrierCode} · {seg.status.replace('_', ' ')}
                         </div>
                       </div>
@@ -290,12 +340,15 @@ export function CollaborationPage({
             </Card>
 
             <Card className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
-                  <ThumbsUp className="h-4 w-4 text-green-600" /> Alternative Transport & Activity Voting
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="flex items-center gap-2 text-base font-semibold text-ink-900">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-600">
+                    <ThumbsUp className="h-4 w-4" />
+                  </span>
+                  Alternative Transport & Activity Voting
                 </h3>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-[#64748B]">Acting as:</span>
+                  <span className="text-xs font-medium text-ink-500">Acting as</span>
                   <Select
                     className="w-40"
                     value={activeVoter}
@@ -323,51 +376,63 @@ export function CollaborationPage({
               )}
 
               {voteOptions.length === 0 && !recoveryWidget ? (
-                <div className="text-xs text-[#64748B] py-4">
-                  No voting options active for this trip yet.
-                </div>
+                <EmptyState
+                  icon={ThumbsUp}
+                  title="No voting options active"
+                  description="Voting options will appear here once your group proposes alternatives."
+                />
               ) : (
                 <div className="space-y-2.5">
                   {voteOptions.map((opt) => {
                     const isApproved = finalApproval?.optionId === opt.id;
+                    const hasVoted = opt.voters.includes(activeVoter);
                     return (
                       <div
                         key={opt.id}
-                        className={`rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 ${
+                        className={`rounded-xl border p-4 transition-colors ${
                           isApproved
-                            ? 'border-green-200 bg-green-50'
-                            : 'border-[#E2E8F0] bg-slate-50'
+                            ? 'border-emerald-200 bg-emerald-50/70'
+                            : hasVoted
+                              ? 'border-brand-300 bg-brand-50/50'
+                              : 'border-ink-200 bg-ink-50/60'
                         }`}
                       >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <Badge tone={opt.kind === 'transport' ? 'indigo' : 'cyan'}>
-                              {opt.kind}
-                            </Badge>
-                            <span className="text-sm font-medium text-[#14213D]">{opt.title}</span>
-                            {isApproved && <Badge tone="emerald">Owner Approved</Badge>}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge tone={opt.kind === 'transport' ? 'brand' : 'cyan'}>
+                                {opt.kind}
+                              </Badge>
+                              <span className="text-sm font-semibold text-ink-900">
+                                {opt.title}
+                              </span>
+                              {isApproved && <Badge tone="emerald">Owner Approved</Badge>}
+                              {hasVoted && !isApproved && <Badge tone="brand">You voted</Badge>}
+                            </div>
+                            <div className="text-xs text-ink-500">{opt.detail}</div>
+                            <div className="text-[11px] text-ink-500">
+                              <strong className="font-semibold text-ink-700">{opt.votes}</strong>{' '}
+                              vote{opt.votes === 1 ? '' : 's'} ·{' '}
+                              {opt.voters.join(', ') || 'No votes yet'}
+                            </div>
                           </div>
-                          <div className="text-xs text-[#64748B]">{opt.detail}</div>
-                          <div className="text-[11px] text-[#64748B]">
-                            Votes: <strong>{opt.votes}</strong> ({opt.voters.join(', ') || 'None'})
-                          </div>
-                        </div>
 
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleVoteGroupOption(opt.id)}
-                          >
-                            <ThumbsUp className="h-3.5 w-3.5" /> Vote ({opt.votes})
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            onClick={() => handleOwnerApprove(opt.id)}
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" /> Owner Approve
-                          </Button>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant={hasVoted ? 'secondary' : 'outline'}
+                              onClick={() => handleVoteGroupOption(opt.id)}
+                            >
+                              <ThumbsUp className="h-3.5 w-3.5" /> Vote ({opt.votes})
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              onClick={() => handleOwnerApprove(opt.id)}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" /> Owner Approve
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -376,12 +441,13 @@ export function CollaborationPage({
                   {recoveryWidget?.options.map((opt) => (
                     <div
                       key={opt.id}
-                      className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3 flex items-center justify-between gap-3"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-200 bg-ink-50/60 p-4 transition-colors hover:border-brand-200"
                     >
-                      <div>
-                        <div className="text-sm font-medium text-[#14213D]">{opt.label}</div>
-                        <div className="text-xs text-[#64748B]">
-                          ${opt.totalNewCostUsd} · {opt.reliabilityScore}% reliable
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-ink-900">{opt.label}</div>
+                        <div className="text-xs text-ink-500">
+                          ${opt.totalNewCostUsd} · {opt.reliabilityScore}% reliable ·{' '}
+                          {opt.votes} vote{opt.votes === 1 ? '' : 's'}
                         </div>
                       </div>
                       <Button
@@ -398,28 +464,45 @@ export function CollaborationPage({
             </Card>
 
             <Card className="space-y-4">
-              <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-cyan-600" /> Group Discussion
+              <h3 className="flex items-center gap-2 text-base font-semibold text-ink-900">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-cyan-100 bg-cyan-50 text-cyan-600">
+                  <MessageSquare className="h-4 w-4" />
+                </span>
+                Group Discussion
+                {comments.length > 0 && (
+                  <span className="ml-auto text-xs font-medium text-ink-400">
+                    {comments.length}
+                  </span>
+                )}
               </h3>
 
               {comments.length === 0 ? (
-                <div className="text-sm text-[#64748B] py-4 text-center">
-                  No comments yet. Start the discussion below.
-                </div>
+                <EmptyState
+                  icon={MessageSquare}
+                  title="No comments yet"
+                  description="Start the discussion below to align your group."
+                />
               ) : (
-                <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                <div className="max-h-64 space-y-2.5 overflow-y-auto pr-1">
                   {comments.map((cmt) => (
                     <div
                       key={cmt.id}
-                      className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3.5"
+                      className="flex gap-3 rounded-xl border border-ink-200 bg-ink-50/60 p-3.5"
                     >
-                      <div className="flex items-center justify-between text-xs mb-1">
-                        <span className="font-semibold text-indigo-600">{cmt.authorName}</span>
-                        <span className="text-[#94A3B8]">
-                          {new Date(cmt.createdAt).toLocaleString()}
-                        </span>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink-800 text-[11px] font-bold text-white ring-2 ring-ink-200">
+                        {cmt.authorName.slice(0, 2).toUpperCase()}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-0.5 flex items-center justify-between gap-2">
+                          <span className="truncate text-xs font-semibold text-brand-700">
+                            {cmt.authorName}
+                          </span>
+                          <span className="shrink-0 text-[11px] text-ink-400">
+                            {new Date(cmt.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="text-sm leading-relaxed text-ink-700">{cmt.message}</p>
                       </div>
-                      <p className="text-sm text-[#14213D]">{cmt.message}</p>
                     </div>
                   ))}
                 </div>
@@ -427,7 +510,7 @@ export function CollaborationPage({
 
               <form
                 onSubmit={handleComment}
-                className="flex flex-wrap gap-2 pt-3 border-t border-[#E2E8F0]"
+                className="flex flex-wrap gap-2 border-t border-ink-200 pt-4"
               >
                 <Input
                   className="w-36"
@@ -436,7 +519,7 @@ export function CollaborationPage({
                   placeholder="Your name"
                 />
                 <Input
-                  className="flex-1 min-w-[200px]"
+                  className="min-w-[200px] flex-1"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Share a note on routes, timing, or recovery..."

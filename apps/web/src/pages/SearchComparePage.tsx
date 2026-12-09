@@ -3,9 +3,20 @@ import { ExternalLink, Search, Train } from 'lucide-react';
 import { buildExternalBookingUrl } from '@trippivot/shared';
 import { api } from '../lib/api';
 import type { RouteComparisonPayload, TransportMode, TransportOption, Trip } from '../types/domain';
-import { Alert, Badge, Button, Card, Input, Skeleton } from '../components/ui/primitives';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  PageHeader,
+  Skeleton,
+} from '../components/ui/primitives';
 import { CityAutocomplete, findCityByName, type CitySuggestion } from '../components/ui/CityAutocomplete';
 import { RouteComparisonWidget } from '../components/widgets/RouteComparisonWidget';
+
+const MODES: TransportMode[] = ['flight', 'train', 'bus', 'mixed'];
 
 export function SearchComparePage({
   activeTrip,
@@ -153,25 +164,25 @@ export function SearchComparePage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xl font-bold text-[#14213D]">Multi-Modal Search & Route Comparison</h2>
-          <p className="text-xs text-[#64748B]">
-            Powered by NitroStack MCP <code className="text-indigo-600">compare_routes</code> tool + interactive widget.
-          </p>
-        </div>
-        <Badge tone={comparison ? (comparison.isDemo ? 'amber' : 'emerald') : 'indigo'}>
-          {comparison
-            ? comparison.isDemo
-              ? 'TEST / DEMO'
-              : 'LIVE PROVIDERS'
-            : 'READY TO SEARCH'}
-        </Badge>
-      </div>
+      <PageHeader
+        eyebrow="SmartRoute"
+        title="Multi-Modal Search & Route Comparison"
+        description="Compare flights, trains and buses across live providers, powered by the NitroStack MCP compare_routes tool and its interactive widget."
+        icon={Search}
+        actions={
+          <Badge tone={comparison ? (comparison.isDemo ? 'amber' : 'emerald') : 'brand'}>
+            {comparison
+              ? comparison.isDemo
+                ? 'TEST / DEMO'
+                : 'LIVE PROVIDERS'
+              : 'READY TO SEARCH'}
+          </Badge>
+        }
+      />
 
-      <Card>
-        <form onSubmit={handleSearch} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-4">
+      <Card className="p-5 sm:p-6">
+        <form onSubmit={handleSearch} className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <CityAutocomplete
                 label="Origin"
@@ -201,12 +212,23 @@ export function SearchComparePage({
               />
             </div>
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Travel Date</label>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+              <label htmlFor="sc-travel-date" className="mb-1.5 block text-xs font-medium text-ink-500">
+                Travel Date
+              </label>
+              <Input
+                id="sc-travel-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
             </div>
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Max Budget (USD)</label>
+              <label htmlFor="sc-max-budget" className="mb-1.5 block text-xs font-medium text-ink-500">
+                Max Budget (USD)
+              </label>
               <Input
+                id="sc-max-budget"
                 type="number"
                 placeholder="Optional"
                 value={maxBudget}
@@ -215,26 +237,30 @@ export function SearchComparePage({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-4 border-t border-ink-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-[#64748B]">Modes:</span>
-              {(['flight', 'train', 'bus', 'mixed'] as TransportMode[]).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => toggleMode(m)}
-                  className={`rounded-lg px-3 py-1 text-xs font-medium capitalize border cursor-pointer ${
-                    selectedModes.includes(m)
-                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                      : 'border-[#E2E8F0] bg-slate-50 text-[#64748B] hover:text-[#14213D]'
-                  }`}
-                >
-                  {m}
-                </button>
-              ))}
+              <span className="text-xs font-medium text-ink-500">Modes:</span>
+              {MODES.map((m) => {
+                const active = selectedModes.includes(m);
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleMode(m)}
+                    className={`rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors cursor-pointer ${
+                      active
+                        ? 'border-brand-500 bg-brand-50 text-brand-700'
+                        : 'border-ink-200 bg-white text-ink-500 hover:border-brand-300 hover:text-ink-900'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                );
+              })}
             </div>
 
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={loading} className="shrink-0">
               <Search className="h-4 w-4" />
               {loading ? 'Comparing Routes...' : 'Search & Compare Routes'}
             </Button>
@@ -247,47 +273,57 @@ export function SearchComparePage({
 
       {loading && (
         <div className="space-y-3">
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-20 w-full" />
         </div>
       )}
 
       {!loading && comparison && (
-        <RouteComparisonWidget
-          payload={comparison}
-          onSelectOption={activeTrip ? handleAdd : undefined}
-          addingOptionId={addingId}
-        />
+        <div className="yasta-rise">
+          <RouteComparisonWidget
+            payload={comparison}
+            onSelectOption={activeTrip ? handleAdd : undefined}
+            addingOptionId={addingId}
+          />
+        </div>
       )}
 
       {!loading && !comparison && (
-        <Card className="text-center py-10 text-sm text-[#64748B]">
-          Enter an origin and destination (e.g. <strong>Paris → Amsterdam</strong> or{' '}
-          <strong>Bengaluru → Goa</strong>) and click <strong>Search & Compare Routes</strong>.
-        </Card>
+        <EmptyState
+          icon={Search}
+          title="Start a route comparison"
+          description="Enter an origin and destination (e.g. Paris → Amsterdam, or Bengaluru → Goa), then click Search & Compare Routes to pull live multi-modal options."
+        />
       )}
 
       {/* Passenger Train Reference Catalog (Separate from Live Providers) */}
-      <Card className="border-[#E2E8F0] space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold text-[#14213D] flex items-center gap-2">
-              <Train className="h-4 w-4 text-indigo-600" />
+            <h2 className="flex items-center gap-2.5 text-base font-semibold text-ink-900">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                <Train className="h-4 w-4" />
+              </span>
               Passenger Train Reference Catalog (etrain.info)
-            </h3>
-            <p className="text-xs text-[#64748B] mt-0.5">
+            </h2>
+            <p className="mt-1.5 text-xs text-ink-500">
               Catalog discovery only — NOT live running status, schedules, fares, or seat availability.
             </p>
           </div>
           <Badge tone="cyan">
-            {catalogRes ? `${catalogRes.totalCatalogRecords} Trains · Collected ${catalogRes.collectedAt}` : 'Catalog Reference'}
+            {catalogRes
+              ? `${catalogRes.totalCatalogRecords} Trains · Collected ${catalogRes.collectedAt}`
+              : 'Catalog Reference'}
           </Badge>
         </div>
 
-        <form onSubmit={handleCatalogLookup} className="flex flex-wrap gap-2 items-end">
-          <div className="w-48">
-            <label className="block text-xs text-[#64748B] mb-1">Train Number (optional)</label>
+        <form onSubmit={handleCatalogLookup} className="flex flex-wrap items-end gap-3">
+          <div className="w-full sm:w-56">
+            <label htmlFor="cat-train-number" className="mb-1.5 block text-xs font-medium text-ink-500">
+              Train Number (optional)
+            </label>
             <Input
+              id="cat-train-number"
               value={catalogTrainNo}
               onChange={(e) => setCatalogTrainNo(e.target.value)}
               placeholder="e.g. 02545"
@@ -319,7 +355,7 @@ export function SearchComparePage({
           <div className="space-y-2">
             <Alert tone="info">{catalogRes.notice}</Alert>
             {catalogRes.matches.length === 0 ? (
-              <div className="text-xs text-[#64748B] py-4 text-center">
+              <div className="py-6 text-center text-xs text-ink-500">
                 No catalog trains matched those station/number filters.
               </div>
             ) : (
@@ -327,16 +363,16 @@ export function SearchComparePage({
                 {catalogRes.matches.map((t) => (
                   <div
                     key={t.trainNumber}
-                    className="rounded-xl border border-[#E2E8F0] bg-slate-50 p-3 flex items-center justify-between gap-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs"
                   >
                     <div>
-                      <div className="font-semibold text-[#14213D]">
+                      <div className="font-semibold text-ink-900">
                         {t.trainNumber} · {t.trainName}
                       </div>
-                      <div className="text-[#64748B] mt-0.5">
+                      <div className="mt-0.5 text-ink-500">
                         {t.startingStation} → {t.destinationStation}
                       </div>
-                      <div className="text-[10px] text-[#94A3B8] mt-0.5">
+                      <div className="mt-0.5 text-[10px] text-ink-400">
                         Source: etrain.info · Collected {t.collectedAt}
                       </div>
                     </div>

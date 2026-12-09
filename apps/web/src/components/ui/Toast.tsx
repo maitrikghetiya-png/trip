@@ -37,32 +37,32 @@ export function ToastContainer({
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`rounded-2xl border p-3.5 shadow-[0_16px_40px_-24px_rgba(20,33,61,0.45)] flex items-start gap-2.5 text-sm ${
+          className={`yasta-rise rounded-2xl border p-3.5 shadow-[0_20px_45px_-24px_rgba(15,23,42,0.5)] flex items-start gap-2.5 text-sm ${
             t.tone === 'success'
-              ? 'border-green-200 bg-white text-[#14213D]'
+              ? 'border-emerald-200 bg-white text-ink-900'
               : t.tone === 'error'
-                ? 'border-rose-200 bg-white text-[#14213D]'
-                : 'border-[#E2E8F0] bg-white text-[#14213D]'
+                ? 'border-rose-200 bg-white text-ink-900'
+                : 'border-ink-200 bg-white text-ink-900'
           }`}
         >
           {t.tone === 'success' ? (
-            <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0 mt-0.5" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
           ) : t.tone === 'error' ? (
             <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
           ) : (
-            <Info className="h-4 w-4 text-indigo-600 shrink-0 mt-0.5" />
+            <Info className="h-4 w-4 text-brand-600 shrink-0 mt-0.5" />
           )}
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-xs">{t.title}</div>
             {t.description && (
-              <div className="text-xs text-[#64748B] mt-0.5 leading-relaxed">{t.description}</div>
+              <div className="text-xs text-ink-500 mt-0.5 leading-relaxed">{t.description}</div>
             )}
           </div>
           <button
             type="button"
             aria-label="Dismiss notification"
             onClick={() => onDismiss(t.id)}
-            className="text-[#94A3B8] hover:text-[#14213D] p-0.5 cursor-pointer"
+            className="text-ink-400 hover:text-ink-900 p-0.5 cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>

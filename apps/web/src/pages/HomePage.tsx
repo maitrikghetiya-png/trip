@@ -30,6 +30,7 @@ import { getDatasetCoverage } from '@trippivot/shared';
 import type { Trip } from '../types/domain';
 import { CityAutocomplete, findCityByName, type CitySuggestion } from '../components/ui/CityAutocomplete';
 import { BhopalMap } from '../components/widgets/BhopalMap';
+import { YastaMark } from '../components/brand/YastaLogo';
 import bhopalUpperLake from '../assets/bhopal-upper-lake.jpg';
 
 export interface HomeSearchPrefill {
@@ -43,11 +44,11 @@ export interface HomeSearchPrefill {
 // ---------------------------------------------------------------------------
 // Light-theme design tokens (scoped to the home page only)
 // ---------------------------------------------------------------------------
-const INK = 'text-[#14213D]';
-const MUTED = 'text-[#64748B]';
-const BORDER = 'border-[#E2E8F0]';
+const INK = 'text-ink-900';
+const MUTED = 'text-ink-500';
+const BORDER = 'border-ink-200';
 const SURFACE_CARD =
-  'rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(20,33,61,0.04),0_16px_40px_-24px_rgba(20,33,61,0.22)]';
+  'rounded-2xl border border-ink-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_40px_-24px_rgba(15,23,42,0.22)]';
 
 const NAV_LINKS: Array<{ label: string; target: string; kind: 'tab' | 'anchor' }> = [
   { label: 'Explore', target: 'explore', kind: 'anchor' },
@@ -212,7 +213,7 @@ function HeroFallbackScene() {
       ))}
       {/* passenger train on the viaduct */}
       <g transform="translate(146 168)">
-        <rect x="0" y="0" width="104" height="18" rx="6" fill="#14213D" />
+        <rect x="0" y="0" width="104" height="18" rx="6" fill="#0A1226" />
         <rect x="6" y="5" width="14" height="8" rx="2" fill="#BAE6FD" />
         <rect x="26" y="5" width="14" height="8" rx="2" fill="#BAE6FD" />
         <rect x="46" y="5" width="14" height="8" rx="2" fill="#BAE6FD" />
@@ -232,7 +233,7 @@ function StatusPill({ status }: { status: FeatureStatus }) {
     green: 'border-green-200 bg-green-50 text-green-700',
     indigo: 'border-indigo-200 bg-indigo-50 text-indigo-700',
     amber: 'border-amber-200 bg-amber-50 text-amber-700',
-    slate: 'border-[#E2E8F0] bg-slate-100 text-[#475569]',
+    slate: 'border-ink-200 bg-ink-100 text-ink-600',
   };
   return (
     <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${tones[status.tone]}`}>
@@ -352,25 +353,23 @@ export function HomePage({
   const primaryBtn =
     'inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.75)] transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 cursor-pointer';
   const secondaryBtn =
-    'inline-flex items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-5 py-3 text-sm font-semibold text-[#14213D] shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 cursor-pointer';
+    'inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-5 py-3 text-sm font-semibold text-ink-900 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 cursor-pointer';
 
   return (
     <div className={`font-sans ${INK}`}>
       {/* ================= NAVBAR ================= */}
-      <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-[#F8F9FC]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-ink-200 bg-[#F6F7FB]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={() => onNavigate('home')}
             className="flex items-center gap-2.5 cursor-pointer"
-            aria-label="Yatra home"
+            aria-label="Yasta home"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-              <Compass className="h-5 w-5" />
-            </span>
+            <YastaMark className="h-9 w-9 rounded-xl" />
             <span className="text-left leading-tight">
-              <span className={`block text-sm font-extrabold tracking-tight ${INK}`}>Yatra</span>
-              <span className="block text-[11px] font-semibold text-indigo-600">SmartRoute</span>
+              <span className={`block text-sm font-extrabold tracking-tight ${INK}`}>Yasta</span>
+              <span className="block text-[11px] font-semibold text-brand-600">SmartRoute</span>
             </span>
           </button>
 
@@ -380,7 +379,7 @@ export function HomePage({
                 key={link.label}
                 type="button"
                 onClick={() => handleNav(link)}
-                className={`rounded-lg px-3 py-2 text-sm font-medium ${MUTED} transition hover:bg-white hover:text-[#14213D] cursor-pointer`}
+                className={`rounded-lg px-3 py-2 text-sm font-medium ${MUTED} transition hover:bg-white hover:text-ink-900 cursor-pointer`}
               >
                 {link.label}
               </button>
@@ -409,7 +408,7 @@ export function HomePage({
         </div>
 
         {menuOpen && (
-          <div className="border-t border-[#E2E8F0] bg-white px-4 py-3 lg:hidden">
+          <div className="border-t border-ink-200 bg-white px-4 py-3 lg:hidden">
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
               {NAV_LINKS.map((link) => (
                 <button
@@ -461,7 +460,7 @@ export function HomePage({
                 <span className="text-indigo-600">Not your limitations.</span>
               </h1>
               <p className={`mt-5 max-w-xl text-base leading-relaxed sm:text-lg ${MUTED}`}>
-                Plans change. Yatra helps you find another way — comparing transport alternatives and
+                Plans change. Yasta helps you find another way — comparing transport alternatives and
                 rebuilding your journey when disruptions happen.
               </p>
 
@@ -494,7 +493,7 @@ export function HomePage({
                   <HeroFallbackScene />
                 )}
                 {/* Readability overlay — light enough to keep the scene visible. */}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14213D]/60 via-[#14213D]/5 to-transparent" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/60 via-ink-950/5 to-transparent" />
                 <div className="absolute inset-x-3 top-3">
                   <span className={`inline-flex max-w-full items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-[11px] font-semibold shadow-sm backdrop-blur ${INK}`}>
                     <Compass className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
@@ -506,7 +505,7 @@ export function HomePage({
                   <span className={`rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold ${INK} shadow-sm`}>
                     Live transport search
                   </span>
-                  <span className="rounded-full bg-[#14213D]/70 px-3 py-1 text-[11px] font-medium text-white">
+                  <span className="rounded-full bg-ink-950/70 px-3 py-1 text-[11px] font-medium text-white">
                     India · flights, trains, buses
                   </span>
                 </div>
@@ -582,7 +581,7 @@ export function HomePage({
                     Travel date
                   </label>
                   <div className="relative">
-                    <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
+                    <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
                     <input
                       id="home-travel-date"
                       type="date"
@@ -642,9 +641,9 @@ export function HomePage({
                   className="absolute inset-0 h-full w-full object-cover object-[center_58%]"
                   loading="lazy"
                 />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14213D]/55 via-transparent to-transparent" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/55 via-transparent to-transparent" />
                 <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-end justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#14213D] shadow-sm">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold text-ink-900 shadow-sm">
                     <MapPin className="h-3.5 w-3.5 text-indigo-600" />
                     Bhopal, Madhya Pradesh
                   </span>
@@ -652,7 +651,7 @@ export function HomePage({
                     href="https://unsplash.com/photos/2psNfdlCW74"
                     target="_blank"
                     rel="noreferrer"
-                    className="rounded-full bg-[#14213D]/65 px-3 py-1 text-[10px] font-medium text-white/90 backdrop-blur transition hover:bg-[#14213D]/80"
+                    className="rounded-full bg-ink-950/65 px-3 py-1 text-[10px] font-medium text-white/90 backdrop-blur transition hover:bg-ink-950/80"
                   >
                     Photo: Rishi Saxena · Unsplash
                   </a>
@@ -791,7 +790,7 @@ export function HomePage({
         </section>
 
         {/* ================= TRANSPORT DISCOVERY ================= */}
-        <section id="transport" className="scroll-mt-24 border-y border-[#E2E8F0] bg-white/60">
+        <section id="transport" className="scroll-mt-24 border-y border-ink-200 bg-white/60">
           <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
             <SectionHeading
               eyebrow="Transport discovery"
@@ -831,7 +830,7 @@ export function HomePage({
 
             <p className={`mt-8 flex items-start gap-2 text-xs ${MUTED}`}>
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500" />
-              Hotels and activities providers are not connected — Yatra does not invent hotel prices or
+              Hotels and activities providers are not connected — Yasta does not invent hotel prices or
               confirmations.
             </p>
           </div>
@@ -844,7 +843,7 @@ export function HomePage({
               <SectionHeading
                 eyebrow="Route coverage"
                 title="Explore India, city by city."
-                description="Search any valid Indian city pair. Yatra checks connected providers and shows the transport options they actually return."
+                description="Search any valid Indian city pair. Yasta checks connected providers and shows the transport options they actually return."
               />
 
               <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -891,7 +890,7 @@ export function HomePage({
                     >
                       <MapPin className="h-3 w-3 text-indigo-500" />
                       {from}
-                      <ArrowRight className="h-3 w-3 text-[#94A3B8]" />
+                      <ArrowRight className="h-3 w-3 text-ink-400" />
                       {to}
                     </button>
                   ))}
@@ -902,10 +901,10 @@ export function HomePage({
         </section>
 
         {/* ================= FEATURE SHOWCASE ================= */}
-        <section id="features" className="scroll-mt-24 border-t border-[#E2E8F0] bg-white/60">
+        <section id="features" className="scroll-mt-24 border-t border-ink-200 bg-white/60">
           <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
             <SectionHeading
-              eyebrow="Everything in Yatra"
+              eyebrow="Everything in Yasta"
               title="Built for journeys that don't go to plan."
               description="Each capability links to the real application. Nothing here is a mock-up."
             />
@@ -964,7 +963,7 @@ export function HomePage({
                 green: 'border-green-200 bg-green-50 text-green-700',
                 indigo: 'border-indigo-200 bg-indigo-50 text-indigo-700',
                 amber: 'border-amber-200 bg-amber-50 text-amber-700',
-                slate: 'border-[#E2E8F0] bg-slate-100 text-[#475569]',
+                slate: 'border-ink-200 bg-ink-100 text-ink-600',
                 rose: 'border-rose-200 bg-rose-50 text-rose-700',
                 cyan: 'border-cyan-200 bg-cyan-50 text-cyan-700',
               };
@@ -982,7 +981,7 @@ export function HomePage({
           <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-cyan-100 bg-cyan-50/60 p-4">
             <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-cyan-700" />
             <p className="text-xs leading-relaxed text-cyan-900">
-              Yatra does not sell tickets. Booking is completed on the external provider&apos;s website
+              Yasta does not sell tickets. Booking is completed on the external provider&apos;s website
               (airline, IRCTC, or bus operator) unless a real booking integration exists. Approving a recovery
               plan updates your itinerary — it does not confirm a ticket.
             </p>
@@ -991,7 +990,7 @@ export function HomePage({
 
         {/* ================= FINAL CTA ================= */}
         <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-          <div className="relative overflow-hidden rounded-3xl border border-[#E2E8F0] bg-[#14213D] px-6 py-12 text-center sm:px-12">
+          <div className="relative overflow-hidden rounded-3xl border border-ink-200 bg-ink-950 px-6 py-12 text-center sm:px-12">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-indigo-500/20 blur-3xl"
@@ -1001,14 +1000,14 @@ export function HomePage({
                 Your plans can change. Your journey can continue.
               </h2>
               <p className="mt-3 text-sm text-slate-300 sm:text-base">
-                Start with a destination. Yatra will help you explore the way there.
+                Start with a destination. Yasta will help you explore the way there.
                 {realTripCount > 0 && ` You already have ${realTripCount} saved trip${realTripCount === 1 ? '' : 's'}.`}
               </p>
               <div className="mt-7 flex flex-wrap justify-center gap-3">
                 <button
                   type="button"
                   onClick={() => onNavigate('create-trip')}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#14213D] shadow-sm transition hover:bg-slate-100 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-ink-900 shadow-sm transition hover:bg-slate-100 cursor-pointer"
                 >
                   <Sparkles className="h-4 w-4" />
                   Plan your trip
@@ -1020,14 +1019,12 @@ export function HomePage({
       </main>
 
       {/* ================= FOOTER ================= */}
-      <footer className="border-t border-[#E2E8F0] bg-white">
+      <footer className="border-t border-ink-200 bg-white">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
-                <Compass className="h-5 w-5" />
-              </span>
-              <span className="text-sm font-extrabold tracking-tight text-[#14213D]">Yatra</span>
+              <YastaMark className="h-9 w-9 rounded-xl" />
+              <span className="text-sm font-extrabold tracking-tight text-ink-900">Yasta</span>
             </div>
             <p className={`mt-3 max-w-sm text-xs leading-relaxed ${MUTED}`}>
               Travel smarter. Adapt faster. Keep moving. Live transport search across India with human-in-the-loop
@@ -1072,10 +1069,10 @@ export function HomePage({
             </ul>
           </div>
         </div>
-        <div className="border-t border-[#E2E8F0]">
+        <div className="border-t border-ink-200">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11px] sm:px-6">
             <span className={MUTED}>When one route fails, find another way.</span>
-            <span className={MUTED}>Yatra does not sell tickets · Prices shown by providers are indicative.</span>
+            <span className={MUTED}>Yasta does not sell tickets · Prices shown by providers are indicative.</span>
           </div>
         </div>
       </footer>

@@ -1,8 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Clock, DollarSign, ExternalLink, Leaf, ShieldCheck, Sparkles, PlusCircle } from 'lucide-react';
+import {
+  Clock,
+  DollarSign,
+  ExternalLink,
+  Leaf,
+  PlusCircle,
+  SearchX,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { buildExternalBookingUrl } from '@trippivot/shared';
 import type { RouteComparisonPayload, TransportMode, TransportOption } from '../../types/domain';
-import { Badge, Button, Card } from '../ui/primitives';
+import { Badge, Button, Card, EmptyState } from '../ui/primitives';
 import { ModeIcon, formatDuration } from './ModeIcon';
 
 export function RouteComparisonWidget({
@@ -34,28 +43,28 @@ export function RouteComparisonWidget({
   }, [payload, sortBy, modeFilter]);
 
   return (
-    <Card className="border-indigo-200 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4 mb-4">
-        <div>
+    <Card className="border-brand-200/60 bg-white">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-ink-100 pb-4 mb-4">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="indigo">MCP Widget · route-comparison</Badge>
+            <Badge tone="brand">MCP Widget · route-comparison</Badge>
             <Badge tone={payload.isDemo ? 'amber' : 'emerald'}>
               {payload.isDemo ? 'TEST / DEMO' : 'LIVE PROVIDERS'}
             </Badge>
           </div>
-          <h3 className="text-lg font-semibold text-[#14213D] mt-1.5">
+          <h3 className="mt-2 text-lg font-semibold tracking-[-0.01em] text-ink-900">
             {payload.origin} → {payload.destination}
           </h3>
-          <p className="text-xs text-[#64748B] mt-0.5">{payload.demoNotice}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-ink-500">{payload.demoNotice}</p>
           {payload.providerStatuses && payload.providerStatuses.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-2">
+            <div className="mt-2 flex flex-wrap gap-1.5">
               {payload.providerStatuses.map((ps) => (
                 <span
                   key={`${ps.mode}-${ps.source}`}
-                  className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
                     ps.status === 'LIVE'
-                      ? 'bg-green-50 text-green-600 border border-green-200'
-                      : 'bg-rose-50 text-rose-600 border border-rose-200'
+                      ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : 'border border-rose-200 bg-rose-50 text-rose-700'
                   }`}
                 >
                   {ps.source}: {ps.status} ({ps.count})
@@ -65,7 +74,7 @@ export function RouteComparisonWidget({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(['all', 'flight', 'train', 'bus', 'mixed'] as const).map((m) => (
             <button
               key={m}
@@ -73,8 +82,8 @@ export function RouteComparisonWidget({
               onClick={() => setModeFilter(m)}
               className={`rounded-lg px-2.5 py-1 text-xs font-medium capitalize transition cursor-pointer ${
                 modeFilter === m
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-50 text-[#64748B] hover:bg-slate-100'
+                  ? 'bg-brand-600 text-white shadow-sm'
+                  : 'bg-ink-100 text-ink-500 hover:bg-ink-200 hover:text-ink-700'
               }`}
             >
               {m}
@@ -84,7 +93,7 @@ export function RouteComparisonWidget({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <span className="text-xs text-[#64748B] mr-1">Sort by:</span>
+        <span className="mr-1 text-xs font-medium text-ink-500">Sort by:</span>
         {(
           [
             ['recommended', 'Recommended'],
@@ -97,10 +106,10 @@ export function RouteComparisonWidget({
             key={key}
             type="button"
             onClick={() => setSortBy(key)}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${
+            className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
               sortBy === key
-                ? 'bg-cyan-50 text-cyan-600 border border-cyan-200'
-                : 'bg-slate-50 text-[#64748B] hover:text-[#14213D]'
+                ? 'border-cyan-200 bg-cyan-50 text-cyan-700'
+                : 'border-transparent bg-ink-100 text-ink-500 hover:bg-ink-200 hover:text-ink-900'
             }`}
           >
             {label}
@@ -109,9 +118,11 @@ export function RouteComparisonWidget({
       </div>
 
       {filteredAndSorted.length === 0 ? (
-        <div className="rounded-lg border border-[#E2E8F0] bg-slate-50 p-6 text-center text-sm text-[#64748B]">
-          No routes match the selected mode filter.
-        </div>
+        <EmptyState
+          icon={SearchX}
+          title="No routes match this filter"
+          description="Try a different transport mode to see the available recovery options."
+        />
       ) : (
         <div className="grid gap-3">
           {filteredAndSorted.map((opt) => {
@@ -131,21 +142,30 @@ export function RouteComparisonWidget({
             return (
               <div
                 key={opt.id}
-                className={`rounded-xl border p-4 transition ${
+                className={`yasta-rise relative overflow-hidden rounded-2xl border p-4 transition ${
                   isRec
-                    ? 'border-indigo-200 bg-indigo-50'
-                    : 'border-[#E2E8F0] bg-slate-50 hover:border-slate-300'
+                    ? 'border-brand-300 bg-brand-50/50 ring-1 ring-brand-200/70'
+                    : 'border-ink-200/70 bg-white hover:border-ink-300 hover:bg-ink-50/40'
                 }`}
               >
+                {isRec && (
+                  <span className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-brand-400 to-brand-600" />
+                )}
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-indigo-600">
-                        <ModeIcon mode={opt.mode} />
+                      <span
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${
+                          isRec
+                            ? 'border-brand-200 bg-brand-100 text-brand-700'
+                            : 'border-ink-200 bg-ink-50 text-ink-600'
+                        }`}
+                      >
+                        <ModeIcon mode={opt.mode} className="h-4 w-4" />
                       </span>
-                      <span className="font-semibold text-[#14213D]">{opt.title}</span>
+                      <span className="font-semibold text-ink-900">{opt.title}</span>
                       {isRec && (
-                        <Badge tone="indigo">
+                        <Badge tone="brand">
                           <Sparkles className="h-3 w-3" /> Recommended
                         </Badge>
                       )}
@@ -154,13 +174,13 @@ export function RouteComparisonWidget({
                       {isEco && <Badge tone="emerald">Lowest CO2</Badge>}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-[#64748B] pt-1">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5 text-xs text-ink-500">
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-[#94A3B8]" />
+                        <Clock className="h-3.5 w-3.5 text-ink-400" />
                         {formatDuration(opt.totalDurationMinutes)} ({opt.transfers} transfer{opt.transfers === 1 ? '' : 's'})
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Leaf className="h-3.5 w-3.5 text-green-600" />
+                        <Leaf className="h-3.5 w-3.5 text-emerald-600" />
                         {opt.co2Kg} kg CO2
                       </span>
                       <span className="inline-flex items-center gap-1">
@@ -169,13 +189,13 @@ export function RouteComparisonWidget({
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap gap-1.5 pt-2">
+                    <div className="flex flex-wrap gap-1.5 pt-1.5">
                       {opt.legs.map((leg, idx) => (
                         <span
                           key={idx}
-                          className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] text-[#64748B]"
+                          className="inline-flex items-center gap-1 rounded-md border border-ink-200/70 bg-ink-50 px-2 py-0.5 text-[11px] text-ink-600"
                         >
-                          <ModeIcon mode={leg.mode} className="h-3 w-3 text-indigo-600" />
+                          <ModeIcon mode={leg.mode} className="h-3 w-3 text-brand-600" />
                           {leg.carrierCode}: {leg.origin} → {leg.destination}
                         </span>
                       ))}
@@ -189,12 +209,12 @@ export function RouteComparisonWidget({
                           Fare unavailable (schedule only)
                         </div>
                       ) : (
-                        <div className="text-xl font-bold text-[#14213D] flex items-center justify-end">
+                        <div className="flex items-center justify-end text-xl font-bold text-ink-900">
                           {opt.fareInr ? (
                             <>₹{opt.fareInr.toLocaleString('en-IN')}</>
                           ) : (
                             <>
-                              <DollarSign className="h-4 w-4 text-green-600" />
+                              <DollarSign className="h-4 w-4 text-emerald-600" />
                               {opt.totalCostUsd}
                             </>
                           )}
@@ -203,11 +223,11 @@ export function RouteComparisonWidget({
                           </span>
                         </div>
                       )}
-                      <div className="text-[11px] text-[#64748B]">
+                      <div className="text-[11px] text-ink-500">
                         {opt.dataStatus ?? (opt.isDemo ? 'TEST' : 'LIVE')} · {opt.providerLabel}
                       </div>
                       {opt.fetchedAt && (
-                        <div className="text-[10px] text-[#94A3B8]">
+                        <div className="text-[10px] text-ink-400">
                           Retrieved {new Date(opt.fetchedAt).toLocaleTimeString()}
                         </div>
                       )}
@@ -246,7 +266,7 @@ export function RouteComparisonWidget({
                         )
                       </Button>
                     </div>
-                    <div className="text-[10px] text-[#64748B] text-right max-w-[260px]">
+                    <div className="text-[10px] text-ink-500 text-right max-w-[260px]">
                       {opt.bookingUrl?.includes('busplease.com')
                         ? 'Direct provider seat page — no ticket has been booked.'
                         : opt.bookingUrl?.includes('google.com')

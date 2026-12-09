@@ -3,15 +3,18 @@ import {
   AlertTriangle,
   BarChart3,
   Bot,
-  Compass,
+  ChevronLeft,
   DollarSign,
   Home as HomeIcon,
   LayoutDashboard,
   Map,
+  Menu,
   PlusCircle,
   Route,
   Settings,
+  Sparkles,
   Users,
+  X,
 } from 'lucide-react';
 import { api } from './lib/api';
 import { resolveActiveTrip } from './lib/tripSelection';
@@ -24,6 +27,7 @@ import type {
 import { Alert, Badge, Select, Skeleton } from './components/ui/primitives';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { ToastContainer, type ToastItem } from './components/ui/Toast';
+import { YastaLogo, YastaMark } from './components/brand/YastaLogo';
 // The public Home page is the entry point, so it is bundled eagerly. Every
 // internal page is loaded on demand with a route-level split — this keeps the
 // first paint (homepage) bundle small without changing any behaviour.
@@ -53,23 +57,45 @@ type TabKey =
   | 'collab'
   | 'settings';
 
-const NAV_ITEMS: Array<{
+type NavItem = {
   key: TabKey;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { key: 'home', label: 'Home', icon: HomeIcon },
-  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { key: 'create-trip', label: 'Create Trip', icon: PlusCircle },
-  { key: 'trips', label: 'Trip Details', icon: Map },
-  { key: 'search', label: 'SmartRoute', icon: Route },
-  { key: 'coverage', label: 'Route Coverage', icon: BarChart3 },
-  { key: 'recovery', label: 'Recovery Center', icon: AlertTriangle },
-  { key: 'assistant', label: 'AI Assistant', icon: Bot },
-  { key: 'budget', label: 'Budget', icon: DollarSign },
-  { key: 'collab', label: 'Group Trip', icon: Users },
-  { key: 'settings', label: 'Settings', icon: Settings },
+  desc: string;
+};
+
+const NAV_SECTIONS: Array<{ title: string; items: NavItem[] }> = [
+  {
+    title: 'Plan',
+    items: [
+      { key: 'home', label: 'Home', icon: HomeIcon, desc: 'Discover and start planning a journey' },
+      { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, desc: 'Travel status and SmartRoute overview' },
+      { key: 'create-trip', label: 'Create Trip', icon: PlusCircle, desc: 'Build a new multi-modal itinerary' },
+      { key: 'trips', label: 'Trip Details', icon: Map, desc: 'Your journey timeline and segments' },
+    ],
+  },
+  {
+    title: 'Recover',
+    items: [
+      { key: 'search', label: 'SmartRoute', icon: Route, desc: 'Compare live multi-modal transport options' },
+      { key: 'recovery', label: 'Recovery Center', icon: AlertTriangle, desc: 'Disruption recovery powered by MCP' },
+      { key: 'coverage', label: 'Route Coverage', icon: BarChart3, desc: 'Network coverage and transport modes' },
+      { key: 'assistant', label: 'AI Assistant', icon: Bot, desc: 'Ask Yasta about routes and recovery' },
+    ],
+  },
+  {
+    title: 'Manage',
+    items: [
+      { key: 'budget', label: 'Budget', icon: DollarSign, desc: 'Expenses and budget utilisation' },
+      { key: 'collab', label: 'Group Trip', icon: Users, desc: 'Travelers, comments and group voting' },
+      { key: 'settings', label: 'Settings', icon: Settings, desc: 'Workspace and integration settings' },
+    ],
+  },
 ];
+
+const NAV_LOOKUP: Record<string, NavItem> = Object.fromEntries(
+  NAV_SECTIONS.flatMap((s) => s.items.map((i) => [i.key, i]))
+);
 
 export function App() {
   const [tab, setTab] = useState<TabKey>('home');
@@ -87,6 +113,8 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [simulating, setSimulating] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [navCollapsed, setNavCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const pushToast = useCallback((tone: ToastItem['tone'], title: string, description?: string) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -116,7 +144,7 @@ export function App() {
       });
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to connect to Yatra API');
+      setError(err instanceof Error ? err.message : 'Failed to connect to Yasta API');
     } finally {
       setLoading(false);
     }
@@ -126,11 +154,31 @@ export function App() {
     refreshAll();
   }, [refreshAll]);
 
+  // Mobile drawer: lock scroll and close on Escape for a polished, accessible feel.
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [mobileNavOpen]);
+
   const activeTrip = resolveActiveTrip(trips, activeTripId);
 
   // Keep demo/seed trips clearly separated from the user's real trips.
   const realTrips = trips.filter((t) => !t.isDemo);
   const demoTrips = trips.filter((t) => t.isDemo);
+
+  const goto = useCallback((key: TabKey) => {
+    setTab(key);
+    setMobileNavOpen(false);
+  }, []);
 
   // Jump to SmartRoute, pre-filled with the selected trip's own origin,
   // destination and dates so we search live transport for THIS trip.
@@ -208,12 +256,60 @@ export function App() {
     pushToast('success', 'Segment Added', `Added "${option.title}" to ${activeTrip.title}.`);
   };
 
+  const currentNav = NAV_LOOKUP[tab];
+
+  /** Shared nav renderer for the desktop rail and the mobile drawer. */
+  const renderNav = (onNavigate: (k: TabKey) => void, collapsed = false) => (
+    <nav aria-label="Primary Navigation" className="flex flex-1 flex-col gap-5 overflow-y-auto px-1">
+      {NAV_SECTIONS.map((section) => (
+        <div key={section.title}>
+          {!collapsed && (
+            <div className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">
+              {section.title}
+            </div>
+          )}
+          <div className="space-y-0.5">
+            {section.items.map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => onNavigate(item.key)}
+                  aria-current={active ? 'page' : undefined}
+                  title={collapsed ? item.label : undefined}
+                  className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors duration-150 cursor-pointer ${
+                    collapsed ? 'justify-center px-0' : ''
+                  } ${
+                    active
+                      ? 'bg-brand-500/15 text-white'
+                      : 'text-white/65 hover:bg-white/5 hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand-400" />
+                  )}
+                  <Icon
+                    className={`h-[18px] w-[18px] shrink-0 ${
+                      active ? 'text-brand-300' : 'text-white/55 group-hover:text-white/85'
+                    }`}
+                  />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+
   // The Home tab is a full-bleed premium LIGHT page with its own navbar, so it
-  // renders outside the app shell. Every other tab keeps the shared
-  // light sidebar/header layout.
+  // renders outside the app shell. Every other tab keeps the shared shell.
   if (tab === 'home') {
     return (
-      <div className="min-h-screen bg-[#F8F9FC] text-[#14213D]">
+      <div className="min-h-screen bg-[#F6F7FB] text-ink-900">
         {error && (
           <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
             <Alert tone="error" title="Backend Connection Error">
@@ -238,47 +334,87 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FC] text-[#14213D] flex flex-col lg:flex-row">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-[#E2E8F0] lg:bg-white lg:p-4 lg:sticky lg:top-0 lg:h-screen">
-        <div className="flex items-center gap-3 px-2 pb-5 border-b border-[#E2E8F0]">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-            <Compass className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-sm font-bold tracking-tight text-[#14213D]">Yatra</h1>
-            <p className="text-[11px] font-semibold text-indigo-600">Find another way.</p>
-          </div>
+    <div className="min-h-screen bg-[#F6F7FB] text-ink-900 flex flex-col lg:flex-row">
+      {/* Desktop Sidebar — deep midnight navy rail */}
+      <aside
+        className={`hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:bg-ink-950 lg:p-3.5 transition-[width] duration-200 ${
+          navCollapsed ? 'lg:w-[84px]' : 'lg:w-[264px]'
+        }`}
+      >
+        <div
+          className={`flex items-center gap-2 px-1.5 pb-4 ${
+            navCollapsed ? 'justify-center' : 'justify-between'
+          }`}
+        >
+          {navCollapsed ? (
+            <YastaMark className="h-9 w-9" />
+          ) : (
+            <YastaLogo tone="light" markClassName="h-9 w-9" />
+          )}
+          {!navCollapsed && (
+            <button
+              type="button"
+              onClick={() => setNavCollapsed(true)}
+              aria-label="Collapse sidebar"
+              className="rounded-lg p-1.5 text-white/50 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
-        <nav aria-label="Primary Navigation" className="mt-5 flex-1 space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setTab(item.key)}
-                className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition cursor-pointer ${
-                  active
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-[#475569] hover:bg-slate-100 hover:text-[#14213D]'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
+        {navCollapsed && (
+          <button
+            type="button"
+            onClick={() => setNavCollapsed(false)}
+            aria-label="Expand sidebar"
+            className="mx-auto mb-3 rounded-lg p-1.5 text-white/50 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+        )}
 
-        <div className="pt-4 border-t border-[#E2E8F0] space-y-2">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-[11px] text-[#64748B]">Active Trip Data</span>
-            <Badge tone={activeTrip?.isDemo ? 'amber' : 'emerald'}>
-              {activeTrip?.isDemo ? 'DEMO DATA' : 'LIVE / USER DATA'}
-            </Badge>
+        {renderNav(goto, navCollapsed)}
+
+        <div className="mt-4 space-y-2 border-t border-white/10 pt-3.5">
+          {!navCollapsed && (
+            <div className="rounded-xl bg-white/5 p-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium text-white/55">Active Trip</span>
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white/80">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      storageStatus.connected ? 'bg-emerald-400' : 'bg-amber-400'
+                    }`}
+                  />
+                  {storageStatus.connected ? 'PostgreSQL' : 'In-memory'}
+                </span>
+              </div>
+              <div className="mt-1 truncate text-xs font-semibold text-white">
+                {activeTrip ? `${activeTrip.origin} → ${activeTrip.destination}` : 'No trip selected'}
+              </div>
+              <div className="mt-1.5">
+                <Badge tone={activeTrip?.isDemo ? 'amber' : 'emerald'}>
+                  {activeTrip?.isDemo ? 'DEMO DATA' : 'LIVE / USER DATA'}
+                </Badge>
+              </div>
+            </div>
+          )}
+
+          <div
+            className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 ${
+              navCollapsed ? 'justify-center' : ''
+            }`}
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 text-[11px] font-bold text-white">
+              MC
+            </span>
+            {!navCollapsed && (
+              <div className="min-w-0">
+                <div className="truncate text-xs font-semibold text-white">Maya Chen</div>
+                <div className="truncate text-[10.5px] text-white/45">Trip Planner</div>
+              </div>
+            )}
           </div>
         </div>
       </aside>
@@ -286,26 +422,36 @@ export function App() {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/90 backdrop-blur-md">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 lg:hidden">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-                <Compass className="h-4 w-4" />
+        <header className="sticky top-0 z-30 border-b border-ink-200/70 bg-white/85 backdrop-blur-md">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="Open navigation menu"
+                aria-expanded={mobileNavOpen}
+                className="rounded-xl border border-ink-200 bg-white p-2 text-ink-600 transition-colors hover:bg-ink-50 lg:hidden cursor-pointer"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
+              <div className="flex items-center gap-2.5 lg:hidden">
+                <YastaMark className="h-8 w-8" />
+                <span className="text-sm font-extrabold tracking-[-0.02em] text-ink-900">Yasta</span>
               </div>
-              <span className="font-bold text-sm text-[#14213D]">Yatra</span>
-              {activeTrip?.isDemo && <Badge tone="amber">DEMO</Badge>}
-            </div>
 
-            <div className="hidden lg:flex items-center gap-2 text-xs text-[#64748B]">
-              <span>Active Workspace:</span>
-              <span className="font-medium text-[#334155]">
-                {activeTrip ? `${activeTrip.origin} → ${activeTrip.destination}` : 'No trip selected'}
-              </span>
+              <div className="hidden min-w-0 lg:block">
+                <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-600">
+                  {currentNav?.label ?? 'Yasta'}
+                </div>
+                <div className="truncate text-sm font-semibold text-ink-800">
+                  {currentNav?.desc ?? 'SmartRoute travel platform'}
+                </div>
+              </div>
             </div>
 
             <div className="flex items-center gap-3">
               {trips.length > 0 && (
-                <div className="w-56 sm:w-64">
+                <div className="w-44 sm:w-64">
                   <Select
                     aria-label="Active Trip"
                     value={activeTrip?.id ?? ''}
@@ -334,156 +480,176 @@ export function App() {
               )}
             </div>
           </div>
-
-          {/* Mobile Horizontal Nav */}
-          <nav className="lg:hidden px-4 flex flex-wrap gap-1 pb-2.5">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setTab(item.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                    active ? 'bg-indigo-600 text-white' : 'text-[#475569] hover:text-[#14213D]'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
         </header>
 
         {/* Page Content */}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 py-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
           <ErrorBoundary>
-          {error && (
-            <div className="mb-5">
-              <Alert tone="error" title="Backend Connection Error">
-                {error}
-              </Alert>
-            </div>
-          )}
-
-          {loading ? (
-            <div className="space-y-4">
-              <Skeleton className="h-36 w-full" />
-              <div className="grid gap-4 sm:grid-cols-4">
-                <Skeleton className="h-24" />
-                <Skeleton className="h-24" />
-                <Skeleton className="h-24" />
-                <Skeleton className="h-24" />
+            {error && (
+              <div className="mb-5">
+                <Alert tone="error" title="Backend Connection Error">
+                  {error}
+                </Alert>
               </div>
-            </div>
-          ) : (
-            <Suspense
-              fallback={
-                <div className="space-y-4">
-                  <Skeleton className="h-36 w-full" />
-                  <div className="grid gap-4 sm:grid-cols-4">
-                    <Skeleton className="h-24" />
-                    <Skeleton className="h-24" />
-                    <Skeleton className="h-24" />
-                    <Skeleton className="h-24" />
-                  </div>
+            )}
+
+            {loading ? (
+              <div className="space-y-4">
+                <Skeleton className="h-24 w-full" />
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <Skeleton className="h-24" />
+                  <Skeleton className="h-24" />
+                  <Skeleton className="h-24" />
+                  <Skeleton className="h-24" />
                 </div>
-              }
-            >
-            <>
-              {tab === 'dashboard' && (
-                <DashboardPage
-                  trips={trips}
-                  activeTrip={activeTrip}
-                  mcpLogs={mcpLogs}
-                  storageStatus={storageStatus}
-                  onSelectTrip={(id) => setActiveTripId(id)}
-                  onNavigate={setTab}
-                  onQuickSimulateDisruption={handleQuickSimulateDisruption}
-                  simulating={simulating}
-                />
-              )}
+                <Skeleton className="h-64 w-full" />
+              </div>
+            ) : (
+              <Suspense
+                fallback={
+                  <div className="space-y-4">
+                    <Skeleton className="h-24 w-full" />
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                      <Skeleton className="h-24" />
+                      <Skeleton className="h-24" />
+                      <Skeleton className="h-24" />
+                      <Skeleton className="h-24" />
+                    </div>
+                    <Skeleton className="h-64 w-full" />
+                  </div>
+                }
+              >
+                <div key={tab} className="yasta-rise">
+                  {tab === 'dashboard' && (
+                    <DashboardPage
+                      trips={trips}
+                      activeTrip={activeTrip}
+                      mcpLogs={mcpLogs}
+                      storageStatus={storageStatus}
+                      onSelectTrip={(id) => setActiveTripId(id)}
+                      onNavigate={goto}
+                      onQuickSimulateDisruption={handleQuickSimulateDisruption}
+                      simulating={simulating}
+                    />
+                  )}
 
-              {tab === 'create-trip' && (
-                <CreateTripPage
-                  onCreateTrip={async (input) => {
-                    const res = await api.createTrip(input);
-                    await refreshAll();
-                    setActiveTripId(res.trip.id);
-                    setTab('trips');
-                    pushToast('success', 'Trip Created', `"${res.trip.title}" is ready.`);
-                  }}
-                  onCancel={() => setTab('dashboard')}
-                />
-              )}
+                  {tab === 'create-trip' && (
+                    <CreateTripPage
+                      onCreateTrip={async (input) => {
+                        const res = await api.createTrip(input);
+                        await refreshAll();
+                        setActiveTripId(res.trip.id);
+                        setTab('trips');
+                        pushToast('success', 'Trip Created', `"${res.trip.title}" is ready.`);
+                      }}
+                      onCancel={() => setTab('dashboard')}
+                    />
+                  )}
 
-              {tab === 'trips' && (
-                <TripsPage
-                  trips={trips}
-                  activeTrip={activeTrip}
-                  onSelectTrip={(id) => setActiveTripId(id)}
-                  onOpenCreateTrip={() => setTab('create-trip')}
-                  onSearchLiveTransport={handleSearchLiveTransport}
-                  onAddSegment={async (tripId, input) => {
-                    await api.addSegment(tripId, input);
-                    await refreshAll();
-                  }}
-                  onRemoveSegment={async (tripId, segId) => {
-                    await api.removeSegment(tripId, segId);
-                    await refreshAll();
-                  }}
-                  onSimulateSegmentDisruption={handleSimulateSegmentDisruption}
-                />
-              )}
+                  {tab === 'trips' && (
+                    <TripsPage
+                      trips={trips}
+                      activeTrip={activeTrip}
+                      onSelectTrip={(id) => setActiveTripId(id)}
+                      onOpenCreateTrip={() => setTab('create-trip')}
+                      onSearchLiveTransport={handleSearchLiveTransport}
+                      onAddSegment={async (tripId, input) => {
+                        await api.addSegment(tripId, input);
+                        await refreshAll();
+                      }}
+                      onRemoveSegment={async (tripId, segId) => {
+                        await api.removeSegment(tripId, segId);
+                        await refreshAll();
+                      }}
+                      onSimulateSegmentDisruption={handleSimulateSegmentDisruption}
+                    />
+                  )}
 
-              {tab === 'search' && (
-                <SearchComparePage
-                  activeTrip={activeTrip}
-                  prefill={searchPrefill}
-                  onAddOptionToTrip={handleAddOptionToTrip}
-                />
-              )}
+                  {tab === 'search' && (
+                    <SearchComparePage
+                      activeTrip={activeTrip}
+                      prefill={searchPrefill}
+                      onAddOptionToTrip={handleAddOptionToTrip}
+                    />
+                  )}
 
-              {tab === 'coverage' && (
-                <CoveragePage onOpenSmartRoute={() => setTab('search')} />
-              )}
+                  {tab === 'coverage' && (
+                    <CoveragePage onOpenSmartRoute={() => setTab('search')} />
+                  )}
 
-              {tab === 'recovery' && (
-                <RecoveryPage
-                  activeTrip={activeTrip}
-                  recoveryWidget={recoveryWidget}
-                  onSetRecoveryWidget={setRecoveryWidget}
-                  onTripUpdated={refreshAll}
-                />
-              )}
+                  {tab === 'recovery' && (
+                    <RecoveryPage
+                      activeTrip={activeTrip}
+                      recoveryWidget={recoveryWidget}
+                      onSetRecoveryWidget={setRecoveryWidget}
+                      onTripUpdated={refreshAll}
+                    />
+                  )}
 
-              {tab === 'assistant' && (
-                <AssistantPage
-                  activeTrip={activeTrip}
-                  onAddOptionToTrip={handleAddOptionToTrip}
-                  onTripUpdated={refreshAll}
-                />
-              )}
+                  {tab === 'assistant' && (
+                    <AssistantPage
+                      activeTrip={activeTrip}
+                      onAddOptionToTrip={handleAddOptionToTrip}
+                      onTripUpdated={refreshAll}
+                    />
+                  )}
 
-              {tab === 'budget' && <BudgetPage activeTrip={activeTrip} />}
+                  {tab === 'budget' && <BudgetPage activeTrip={activeTrip} />}
 
-              {tab === 'collab' && (
-                <CollaborationPage
-                  activeTrip={activeTrip}
-                  recoveryWidget={recoveryWidget}
-                  onSetRecoveryWidget={(w) => setRecoveryWidget(w)}
-                />
-              )}
+                  {tab === 'collab' && (
+                    <CollaborationPage
+                      activeTrip={activeTrip}
+                      recoveryWidget={recoveryWidget}
+                      onSetRecoveryWidget={(w) => setRecoveryWidget(w)}
+                    />
+                  )}
 
-              {tab === 'settings' && <SettingsPage />}
-            </>
-            </Suspense>
-          )}
+                  {tab === 'settings' && <SettingsPage />}
+                </div>
+              </Suspense>
+            )}
           </ErrorBoundary>
         </main>
       </div>
+
+      {/* Mobile navigation drawer */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            className="absolute inset-0 bg-ink-950/55 backdrop-blur-[2px]"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <div className="absolute left-0 top-0 flex h-full w-[84%] max-w-[320px] flex-col bg-ink-950 p-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-4">
+              <YastaLogo tone="light" markClassName="h-9 w-9" />
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Close navigation menu"
+                className="rounded-lg p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {renderNav(goto)}
+            <div className="mt-4 border-t border-white/10 pt-3.5">
+              <div className="flex items-center gap-2.5 px-1">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 text-[11px] font-bold text-white">
+                  MC
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-semibold text-white">Maya Chen</div>
+                  <div className="flex items-center gap-1.5 text-[10.5px] text-white/45">
+                    <Sparkles className="h-3 w-3" />
+                    {storageStatus.connected ? 'PostgreSQL connected' : 'In-memory store'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ToastContainer
         toasts={toasts}
         onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}

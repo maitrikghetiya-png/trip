@@ -1,23 +1,98 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------ *
+ * Yasta design tokens
+ * ------------------------------------------------------------------ *
+ * Palette: deep midnight-navy ink, warm near-white canvas, and a single
+ * refined teal accent used for every route / recovery / primary action.
+ * ------------------------------------------------------------------ */
 @theme {
   /* Brand typography — Inter with sensible system fallbacks. */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
+
+  /* Yasta teal accent */
+  --color-brand-50: #effaf7;
+  --color-brand-100: #d5f2ea;
+  --color-brand-200: #abe5d6;
+  --color-brand-300: #74d1bc;
+  --color-brand-400: #3bb69e;
+  --color-brand-500: #189a85;
+  --color-brand-600: #0d7f6c;
+  --color-brand-700: #0c6656;
+  --color-brand-800: #0d5146;
+  --color-brand-900: #0d433b;
+
+  /* Midnight-navy ink scale */
+  --color-ink-50: #f6f7fb;
+  --color-ink-100: #eaeef6;
+  --color-ink-200: #d5dcea;
+  --color-ink-300: #aeb9d1;
+  --color-ink-400: #7d8aab;
+  --color-ink-500: #556182;
+  --color-ink-600: #3c4763;
+  --color-ink-700: #2a3350;
+  --color-ink-800: #1b2440;
+  --color-ink-900: #0f172a;
+  --color-ink-950: #0a1226;
+
+  /* The app was built on Tailwind's `indigo` accent utilities. Re-point the
+     whole indigo scale at the Yasta teal so every existing accent renders
+     on-brand without rewriting each page. */
+  --color-indigo-50: #effaf7;
+  --color-indigo-100: #d5f2ea;
+  --color-indigo-200: #abe5d6;
+  --color-indigo-300: #74d1bc;
+  --color-indigo-400: #3bb69e;
+  --color-indigo-500: #189a85;
+  --color-indigo-600: #0d7f6c;
+  --color-indigo-700: #0c6656;
+  --color-indigo-800: #0d5146;
+  --color-indigo-900: #0d433b;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-[#F8F9FC] text-[#14213D];
+    @apply bg-[#F6F7FB] text-ink-900 antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+  }
+
+  /* Brand-consistent text selection and a single accessible focus ring. */
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-brand-500) 24%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
   }
 }
 
-/* Subtle, tasteful motion used by the home page route lines. Disabled for
-   users who prefer reduced motion. */
+/* ------------------------------- utilities ------------------------------- */
+
+/* Soft page backdrop with a very subtle top-light. */
+.yasta-appbg {
+  background:
+    radial-gradient(1200px 520px at 78% -8%, rgba(24, 154, 133, 0.07), transparent 60%),
+    #f6f7fb;
+}
+
+/* Faint dotted grid used behind hero sections. */
+.yasta-grid {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.yasta-hairline {
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+/* Motion --------------------------------------------------------------- */
 @keyframes tp-route-dash {
   to {
     stroke-dashoffset: -28;
@@ -43,25 +118,56 @@
   animation: tp-float 6s ease-in-out infinite;
 }
 
-/* OpenStreetMap / Leaflet styling for the home page "Explore Bhopal" map. */
+@keyframes yasta-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.yasta-rise {
+  animation: yasta-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes yasta-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(24, 154, 133, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(24, 154, 133, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(24, 154, 133, 0);
+  }
+}
+
+.yasta-pulse {
+  animation: yasta-pulse-ring 1.8s ease-out infinite;
+}
+
+/* OpenStreetMap / Leaflet styling for the home page map. */
 .leaflet-container {
   font-family: inherit;
 }
 
 .tp-map-label {
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d5dcea;
   border-radius: 9999px;
   padding: 3px 10px;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
-  color: #14213d;
+  color: #0f172a;
   background: #ffffff;
-  box-shadow: 0 1px 2px rgba(20, 33, 61, 0.06), 0 10px 24px -14px rgba(20, 33, 61, 0.5);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 10px 24px -14px rgba(15, 23, 42, 0.5);
 }
 
 .tp-map-label.leaflet-tooltip-right::before {
-  border-right-color: #e2e8f0;
+  border-right-color: #d5dcea;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -69,7 +175,14 @@
     scroll-behavior: auto;
   }
   .tp-route-dash,
-  .tp-float {
+  .tp-float,
+  .yasta-rise,
+  .yasta-pulse {
     animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
   }
 }

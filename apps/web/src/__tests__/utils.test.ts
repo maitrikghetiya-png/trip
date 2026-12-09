@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { formatDuration } from '../components/widgets/ModeIcon';
 import { dataStatusBadge } from '../pages/TripsPage';
 
-describe('Yatra Web Utilities', () => {
+describe('Yasta Web Utilities', () => {
   it('formats durations cleanly', () => {
     expect(formatDuration(45)).toBe('45m');
     expect(formatDuration(136)).toBe('2h 16m');

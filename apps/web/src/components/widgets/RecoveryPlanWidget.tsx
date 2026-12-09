@@ -1,9 +1,33 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, ExternalLink, ShieldAlert, ThumbsUp, Sparkles } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  CloudOff,
+  ExternalLink,
+  Leaf,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  ThumbsUp,
+  Timer,
+} from 'lucide-react';
 import { buildExternalBookingUrl } from '@trippivot/shared';
 import type { RecoveryOption, RecoveryPlanWidgetPayload } from '../../types/domain';
-import { Alert, Badge, Button, Card, Input } from '../ui/primitives';
+import { Badge, Button, Card, Input } from '../ui/primitives';
 import { ModeIcon, formatDuration } from './ModeIcon';
+
+/* Severity → restrained accent treatment used by the impact banner. */
+function severityStyle(severity: string) {
+  const s = severity.toLowerCase();
+  if (s === 'critical' || s === 'high') {
+    return { tone: 'rose' as const, bar: 'bg-rose-500', chip: 'border-rose-200 bg-rose-50 text-rose-700' };
+  }
+  if (s === 'medium') {
+    return { tone: 'amber' as const, bar: 'bg-amber-500', chip: 'border-amber-200 bg-amber-50 text-amber-700' };
+  }
+  return { tone: 'emerald' as const, bar: 'bg-emerald-500', chip: 'border-emerald-200 bg-emerald-50 text-emerald-700' };
+}
 
 export function RecoveryPlanWidget({
   payload,
@@ -34,6 +58,10 @@ export function RecoveryPlanWidget({
     (o) => o.id === selectedOptionId
   );
 
+  const severity = severityStyle(payload.impactAnalysis.severity);
+  const isApproved = payload.status === 'approved';
+  const hasLiveProviders = payload.options.some((o) => !o.isDemo);
+
   const handleVote = async (optionId: string) => {
     if (!onVote) return;
     setVotingId(optionId);
@@ -45,58 +73,80 @@ export function RecoveryPlanWidget({
   };
 
   return (
-    <Card className="border-amber-200 bg-white space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
-        <div>
+    <Card className="space-y-5 yasta-rise">
+      {/* ------------------------------ header ------------------------------ */}
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ink-200/70 pb-4">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="indigo">MCP Widget · recovery-plan</Badge>
-            <Badge tone={payload.options.some((o) => !o.isDemo) ? 'emerald' : 'amber'}>
-              {payload.options.some((o) => !o.isDemo) ? 'LIVE PROVIDERS' : 'TEST / DEMO'}
+            <Badge tone="brand">MCP Widget · recovery-plan</Badge>
+            <Badge tone={hasLiveProviders ? 'emerald' : 'amber'}>
+              {hasLiveProviders ? 'LIVE PROVIDERS' : 'TEST / DEMO'}
             </Badge>
-            <Badge tone={payload.status === 'approved' ? 'emerald' : 'rose'}>
-              {payload.status === 'approved' ? 'Approved & Applied' : 'Pending User Approval'}
+            <Badge tone={isApproved ? 'emerald' : 'rose'}>
+              {isApproved ? 'Approved & Applied' : 'Pending User Approval'}
             </Badge>
           </div>
-          <h3 className="text-lg font-semibold text-[#14213D] mt-1.5">
+          <h3 className="mt-2 text-lg font-extrabold tracking-[-0.01em] text-ink-900">
             SmartRoute Recovery — {payload.tripTitle}
           </h3>
-          <p className="text-xs text-[#64748B] mt-0.5">{payload.impactAnalysis.summary}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-ink-500">
+            {payload.impactAnalysis.summary}
+          </p>
         </div>
       </div>
 
-      {/* Impact Analysis Summary */}
-      <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5">
-        <div className="flex items-center gap-2 text-rose-600 font-medium text-sm mb-2">
-          <AlertTriangle className="h-4 w-4" />
-          Trip Impact Analysis ({payload.impactAnalysis.severity.toUpperCase()})
+      {/* -------------------------- impact analysis ------------------------- */}
+      <div className="overflow-hidden rounded-2xl border border-ink-200/80 bg-ink-50/60">
+        <div className="flex items-center gap-2.5 border-b border-ink-200/70 bg-white px-4 py-3">
+          <span className={`h-8 w-1 rounded-full ${severity.bar}`} />
+          <AlertTriangle className="h-4 w-4 text-rose-500" />
+          <span className="text-sm font-semibold text-ink-900">Trip Impact Analysis</span>
+          <span
+            className={`ml-auto inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em] ${severity.chip}`}
+          >
+            {payload.impactAnalysis.severity} severity
+          </span>
         </div>
-        <div className="grid gap-2 sm:grid-cols-3 text-xs">
-          <div className="rounded-lg bg-slate-50 p-2.5 border border-[#E2E8F0]">
-            <div className="text-[#64748B]">Estimated Delay</div>
-            <div className="text-base font-semibold text-[#14213D]">
+        <div className="grid gap-3 p-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-ink-200/70 bg-white p-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+              <Timer className="h-3.5 w-3.5" /> Estimated delay
+            </div>
+            <div className="mt-1.5 text-lg font-extrabold text-ink-900">
               +{formatDuration(payload.impactAnalysis.estimatedDelayMinutes)}
             </div>
           </div>
-          <div className="rounded-lg bg-slate-50 p-2.5 border border-[#E2E8F0]">
-            <div className="text-[#64748B]">Missed Connections</div>
-            <div className="text-base font-semibold text-rose-600">
-              {payload.impactAnalysis.missedConnectionsCount} downstream leg(s)
+          <div className="rounded-xl border border-ink-200/70 bg-white p-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+              <CloudOff className="h-3.5 w-3.5" /> Missed connections
+            </div>
+            <div className="mt-1.5 text-lg font-extrabold text-rose-600">
+              {payload.impactAnalysis.missedConnectionsCount}{' '}
+              <span className="text-xs font-semibold text-ink-400">downstream leg(s)</span>
             </div>
           </div>
-          <div className="rounded-lg bg-slate-50 p-2.5 border border-[#E2E8F0]">
-            <div className="text-[#64748B]">Disruption Reason</div>
-            <div className="text-xs font-medium text-[#14213D] truncate">
+          <div className="rounded-xl border border-ink-200/70 bg-white p-3">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+              Disruption reason
+            </div>
+            <div className="mt-1.5 truncate text-sm font-semibold text-ink-800" title={payload.impactAnalysis.disruption.reason}>
               {payload.impactAnalysis.disruption.reason}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Proposed Multi-Modal Recovery Options */}
-      <div className="space-y-2.5">
-        <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-          Select a Recovery Route
+      {/* -------------------------- recovery options ------------------------ */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-400">
+            Select a recovery route
+          </div>
+          <span className="text-[11px] font-medium text-ink-400">
+            {payload.options.length} option{payload.options.length === 1 ? '' : 's'} compared
+          </span>
         </div>
+
         {payload.options.map((opt) => {
           const isSelected = opt.id === selectedOptionId;
           const primaryMode =
@@ -107,70 +157,92 @@ export function RecoveryPlanWidget({
           return (
             <div
               key={opt.id}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isSelected}
               onClick={() => setSelectedOptionId(opt.id)}
-              className={`rounded-xl border p-4 transition cursor-pointer ${
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedOptionId(opt.id);
+                }
+              }}
+              className={`group relative overflow-hidden rounded-2xl border p-4 transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer focus-visible:outline-none ${
                 isSelected
-                  ? 'border-indigo-400 bg-indigo-50 ring-1 ring-indigo-200'
-                  : 'border-[#E2E8F0] bg-slate-50 hover:border-slate-300'
+                  ? 'border-brand-400 bg-brand-50/50 ring-1 ring-brand-300/70'
+                  : 'border-ink-200/80 bg-white hover:border-brand-200 hover:bg-brand-50/30'
               }`}
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1 flex-1 min-w-[220px]">
+              {/* recommended accent bar */}
+              {opt.recommended && (
+                <span className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-brand-400 to-brand-600" />
+              )}
+
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-[220px] flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-indigo-600">
-                      <ModeIcon mode={primaryMode} />
+                    <span
+                      className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
+                        opt.recommended ? 'bg-brand-600 text-white' : 'bg-ink-100 text-brand-600'
+                      }`}
+                    >
+                      <ModeIcon mode={primaryMode} className="h-4 w-4" />
                     </span>
-                    <span className="font-semibold text-[#14213D]">{opt.label}</span>
+                    <span className="font-bold text-ink-900">{opt.label}</span>
                     {opt.recommended && (
-                      <Badge tone="indigo">
+                      <Badge tone="brand">
                         <Sparkles className="h-3 w-3" /> SmartRoute Pick
                       </Badge>
                     )}
-                    <Badge tone="cyan">{opt.reliabilityScore}% reliable</Badge>
+                    <Badge tone="cyan">
+                      <ShieldCheck className="h-3 w-3" /> {opt.reliabilityScore}% reliable
+                    </Badge>
                   </div>
-                  <p className="text-xs text-[#64748B] pt-1">{opt.rationale}</p>
-                  <div className="flex flex-wrap gap-1.5 pt-1.5">
+
+                  <p className="text-xs leading-relaxed text-ink-500">{opt.rationale}</p>
+
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
                     {opt.tradeoffs.map((t, idx) => (
                       <span
                         key={idx}
-                        className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-[#64748B]"
+                        className="rounded-md border border-ink-200/70 bg-ink-50 px-2 py-0.5 text-[11px] font-medium text-ink-500"
                       >
                         {t}
                       </span>
                     ))}
                     {opt.co2SavedKg > 0 && (
-                      <span className="rounded bg-green-50 px-2 py-0.5 text-[11px] text-green-600">
-                        Saves {opt.co2SavedKg} kg CO2
+                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                        <Leaf className="h-3 w-3" /> Saves {opt.co2SavedKg} kg CO2
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex flex-col items-end gap-2">
+                <div className="flex flex-col items-end gap-2.5">
                   <div className="text-right">
                     {opt.fareType === 'unavailable' ? (
                       <div className="text-xs font-semibold text-amber-600">
                         Fare unavailable (schedule only)
                       </div>
                     ) : (
-                      <div className="text-lg font-bold text-[#14213D]">
+                      <div className="text-xl font-extrabold tracking-[-0.01em] text-ink-900">
                         {opt.fareInr ? `₹${opt.fareInr.toLocaleString('en-IN')}` : `$${opt.totalNewCostUsd}`}
-                        <span className="ml-1.5 text-[10px] font-medium text-cyan-600 uppercase">
+                        <span className="ml-1.5 align-middle text-[10px] font-bold uppercase text-cyan-600">
                           ({opt.fareType ?? (opt.isDemo ? 'indicative' : 'confirmed')})
                         </span>
                       </div>
                     )}
-                    <div className="text-[11px] text-[#64748B]">
+                    <div className="mt-0.5 text-[11px] font-medium text-ink-400">
                       {opt.dataStatus ?? (opt.isDemo ? 'TEST' : 'LIVE')} · {opt.providerLabel}
                     </div>
                     {opt.fetchedAt && (
-                      <div className="text-[10px] text-[#94A3B8]">
+                      <div className="text-[10px] text-ink-400">
                         Retrieved {new Date(opt.fetchedAt).toLocaleTimeString()}
                       </div>
                     )}
                     <div
-                      className={`text-xs font-medium ${
-                        opt.costDeltaUsd <= 0 ? 'text-green-600' : 'text-amber-600'
+                      className={`mt-1 text-xs font-semibold ${
+                        opt.costDeltaUsd <= 0 ? 'text-emerald-600' : 'text-amber-600'
                       }`}
                     >
                       {opt.costDeltaUsd <= 0
@@ -205,7 +277,7 @@ export function RecoveryPlanWidget({
                     {onVote && (
                       <Button
                         size="sm"
-                        variant="outline"
+                        variant={opt.votes > 0 ? 'secondary' : 'outline'}
                         type="button"
                         disabled={votingId === opt.id}
                         onClick={(e) => {
@@ -217,6 +289,25 @@ export function RecoveryPlanWidget({
                         Vote ({opt.votes})
                       </Button>
                     )}
+                    <Button
+                      size="sm"
+                      variant={isSelected ? 'primary' : 'secondary'}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedOptionId(opt.id);
+                      }}
+                    >
+                      {isSelected ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Selected
+                        </>
+                      ) : (
+                        <>
+                          Select <ArrowRight className="h-3.5 w-3.5" />
+                        </>
+                      )}
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -225,21 +316,27 @@ export function RecoveryPlanWidget({
         })}
       </div>
 
-      {/* Explicit User Approval Gate */}
-      {payload.status !== 'approved' && onApproveAndApply && selectedOption && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
-          <div className="flex items-start gap-2 text-amber-700 text-xs">
-            <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
-            <div>
-              <strong>Human-in-the-Loop Safety Gate:</strong> Yatra never books, cancels, or modifies
-              your itinerary without explicit approval. Selected option:{' '}
-              <span className="underline">{selectedOption.label}</span>.
+      {/* ------------------------- approval safety gate --------------------- */}
+      {!isApproved && onApproveAndApply && selectedOption && (
+        <div className="space-y-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <ShieldAlert className="h-4 w-4" />
+            </span>
+            <div className="text-xs leading-relaxed text-amber-900">
+              <div className="text-sm font-bold text-amber-900">Human-in-the-loop safety gate</div>
+              <div className="mt-0.5">
+                Yasta never books, cancels, or modifies your itinerary without explicit approval.
+                Selected option: <span className="font-semibold underline">{selectedOption.label}</span>.
+              </div>
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 items-center">
+          <div className="grid items-center gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs text-[#64748B] mb-1">Approving Traveler</label>
+              <label className="mb-1.5 block text-xs font-semibold text-ink-600">
+                Approving traveler
+              </label>
               <Input
                 value={approvedBy}
                 onChange={(e) => setApprovedBy(e.target.value)}
@@ -247,16 +344,16 @@ export function RecoveryPlanWidget({
               />
             </div>
 
-            <label className="flex items-start gap-2.5 text-xs text-[#14213D] cursor-pointer pt-4 sm:pt-5">
+            <label className="flex items-start gap-2.5 pt-1 text-xs leading-relaxed text-ink-800 sm:pt-6 cursor-pointer">
               <input
                 type="checkbox"
                 checked={explicitApprovalChecked}
                 onChange={(e) => setExplicitApprovalChecked(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 bg-white text-indigo-600"
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 bg-white accent-brand-600"
               />
               <span>
                 I explicitly approve replacing the disrupted segment with{' '}
-                <strong>{selectedOption.label}</strong>
+                <strong className="text-ink-900">{selectedOption.label}</strong>
                 {payload.isDemo ? ' (Demo Simulation).' : ' (no automatic booking).'}
               </span>
             </label>
@@ -286,16 +383,26 @@ export function RecoveryPlanWidget({
               }
             >
               <CheckCircle2 className="h-4 w-4" />
-              {approving ? 'Applying Recovery Plan...' : 'Approve & Apply Recovery Plan'}
+              {approving ? 'Applying Recovery Plan…' : 'Approve & Apply Recovery Plan'}
             </Button>
           </div>
         </div>
       )}
 
-      {payload.status === 'approved' && (
-        <Alert tone="success" title="Recovery Plan Approved & Applied">
-          Your trip itinerary has been updated with the approved SmartRoute recovery option.
-        </Alert>
+      {/* ---------------------------- success state ------------------------- */}
+      {isApproved && (
+        <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+            <CheckCircle2 className="h-5 w-5" />
+          </span>
+          <div>
+            <div className="text-sm font-bold text-emerald-900">Recovery plan approved & applied</div>
+            <div className="mt-0.5 text-xs leading-relaxed text-emerald-800">
+              Your trip itinerary has been updated with the approved SmartRoute recovery option. No real
+              booking was cancelled or charged.
+            </div>
+          </div>
+        </div>
       )}
     </Card>
   );
